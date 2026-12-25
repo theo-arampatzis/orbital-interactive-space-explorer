@@ -13,7 +13,7 @@ const FLIGHT_SECONDS = 1.8
 const OVERVIEW_DIRECTION = new Vector3(-0.34, 0.58, 0.94).normalize()
 // Seen from higher up, the orbits fill a tall screen better.
 const TALL_OVERVIEW_DIRECTION = new Vector3(0.64, 0.75, 0.77).normalize()
-const OVERVIEW_DISTANCE = 108
+const OVERVIEW_DISTANCE = 116
 const MAX_DISTANCE = 360
 const UP = new Vector3(0, 1, 0)
 
