@@ -1,16 +1,23 @@
+import callisto from '../assets/textures/callisto.webp'
 import earth from '../assets/textures/earth.webp'
+import europa from '../assets/textures/europa.webp'
+import ganymede from '../assets/textures/ganymede.webp'
+import io from '../assets/textures/io.webp'
 import jupiter from '../assets/textures/jupiter.webp'
 import mars from '../assets/textures/mars.webp'
 import mercury from '../assets/textures/mercury.webp'
+import moon from '../assets/textures/moon.webp'
 import neptune from '../assets/textures/neptune.webp'
 import saturnRing from '../assets/textures/saturn-ring.webp'
 import saturn from '../assets/textures/saturn.webp'
 import sun from '../assets/textures/sun.webp'
+import titan from '../assets/textures/titan.webp'
+import titania from '../assets/textures/titania.webp'
+import triton from '../assets/textures/triton.webp'
 import uranus from '../assets/textures/uranus.webp'
 import venus from '../assets/textures/venus.webp'
 
-export type BodyId =
-  | 'sun'
+export type PlanetId =
   | 'mercury'
   | 'venus'
   | 'earth'
@@ -19,6 +26,18 @@ export type BodyId =
   | 'saturn'
   | 'uranus'
   | 'neptune'
+
+export type MoonId =
+  | 'moon'
+  | 'io'
+  | 'europa'
+  | 'ganymede'
+  | 'callisto'
+  | 'titan'
+  | 'titania'
+  | 'triton'
+
+export type BodyId = 'sun' | PlanetId | MoonId
 
 /** Which way a body's axis points, and how far round it has turned. */
 export interface Axis {
@@ -62,7 +81,6 @@ interface Body {
    * backwards with a minus sign. For the text only: `axis` drives the 3D view.
    */
   rotationPeriodHours: number
-  axis: Axis
   /** Short facts for the panel, one or two sentences each. */
   facts: string[]
   /** URL of the surface map wrapped around the sphere. */
@@ -73,10 +91,12 @@ interface Body {
 
 export interface Star extends Body {
   id: 'sun'
+  axis: Axis
 }
 
 export interface Planet extends Body {
-  id: Exclude<BodyId, 'sun'>
+  id: PlanetId
+  axis: Axis
   distanceMillionKm: number
   orbitalPeriodDays: number
   /** Angle between the planet's spin axis and the upright of its orbit. */
@@ -88,6 +108,20 @@ export interface Planet extends Body {
     innerRadiusKm: number
     outerRadiusKm: number
   }
+}
+
+export interface Moon extends Body {
+  id: MoonId
+  planetId: PlanetId
+  /** Average distance from the middle of its planet. */
+  distanceKm: number
+  orbitalPeriodDays: number
+  /**
+   * The axis of the moon, which also gives its place: all of these moons always show their
+   * planet the same side, so whichever way longitude 0 points, there is the planet. The
+   * Earth's Moon has none here, because lib/moon.ts works out its place far more exactly.
+   */
+  axis: Axis | null
 }
 
 // Sources
@@ -106,6 +140,11 @@ export interface Planet extends Body {
 //     IAU Working Group on Cartographic Coordinates and Rotational Elements, in NASA's
 //     https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc, without the
 //     small wobbles. Mars is from the 2009 edition, whose figures work without them.
+//   Moons:
+//     Size and distance: JPL, https://ssd.jpl.nasa.gov/sats/phys_par/ and .../sats/elem/
+//     Mass: worked out from the GM figures on the first of those pages
+//     Axes: the IAU report above. Triton's axis swings round once in 688 years, so its
+//     figures here are the ones for 2026.
 //   Textures and ring radii: src/assets/textures/CREDITS.md
 
 export const SUN: Star = {
@@ -389,5 +428,200 @@ export const PLANETS: Planet[] = [
   },
 ]
 
-/** Every body, from the Sun outwards. The order of the list on screen. */
-export const BODIES: (Star | Planet)[] = [SUN, ...PLANETS]
+/** The eight largest moons, in the order of their planets and their distance from them. */
+export const MOONS: Moon[] = [
+  {
+    id: 'moon',
+    planetId: 'earth',
+    name: 'Moon',
+    kind: 'Moon of the Earth',
+    diameterKm: 3_474.8,
+    massE24Kg: 0.07346,
+    rotationPeriodHours: 655.7,
+    distanceKm: 384_400,
+    orbitalPeriodDays: 27.32,
+    axis: null,
+    facts: [
+      'It is moving away from the Earth by about 3.8 cm a year.',
+      'Twelve people have walked on it, all between 1969 and 1972.',
+    ],
+    texture: moon,
+    color: '#b9b6b0',
+  },
+  {
+    id: 'io',
+    planetId: 'jupiter',
+    name: 'Io',
+    kind: 'Moon of Jupiter',
+    diameterKm: 3_643,
+    massE24Kg: 0.0893,
+    rotationPeriodHours: 42.5,
+    distanceKm: 421_800,
+    orbitalPeriodDays: 1.769,
+    axis: {
+      poleRaDeg: 268.05,
+      poleDecDeg: 64.5,
+      meridianDeg: 200.39,
+      meridianDegPerDay: 203.4889538,
+    },
+    facts: [
+      'It has more active volcanoes than any other world we know, hundreds of them.',
+      'Jupiter’s pull squeezes and stretches it, and that heats it from within.',
+    ],
+    texture: io,
+    color: '#d8b04a',
+  },
+  {
+    id: 'europa',
+    planetId: 'jupiter',
+    name: 'Europa',
+    kind: 'Moon of Jupiter',
+    diameterKm: 3_121.6,
+    massE24Kg: 0.04799,
+    rotationPeriodHours: 85.2,
+    distanceKm: 671_100,
+    orbitalPeriodDays: 3.551,
+    axis: {
+      poleRaDeg: 268.08,
+      poleDecDeg: 64.51,
+      meridianDeg: 36.022,
+      meridianDegPerDay: 101.3747235,
+    },
+    facts: [
+      'Under its ice there is probably a salty ocean, with about twice as much water as all the oceans of the Earth.',
+      'That makes it one of the best places to look for life beyond the Earth.',
+    ],
+    texture: europa,
+    color: '#c4c0b8',
+  },
+  {
+    id: 'ganymede',
+    planetId: 'jupiter',
+    name: 'Ganymede',
+    kind: 'Moon of Jupiter',
+    diameterKm: 5_262.4,
+    massE24Kg: 0.14815,
+    rotationPeriodHours: 171.7,
+    distanceKm: 1_070_400,
+    orbitalPeriodDays: 7.155,
+    axis: {
+      poleRaDeg: 268.2,
+      poleDecDeg: 64.57,
+      meridianDeg: 44.064,
+      meridianDegPerDay: 50.3176081,
+    },
+    facts: [
+      'It is the largest moon in the solar system, wider than the planet Mercury.',
+      'It is the only moon known to make its own magnetic field.',
+    ],
+    texture: ganymede,
+    color: '#a59a88',
+  },
+  {
+    id: 'callisto',
+    planetId: 'jupiter',
+    name: 'Callisto',
+    kind: 'Moon of Jupiter',
+    diameterKm: 4_820.6,
+    massE24Kg: 0.10757,
+    rotationPeriodHours: 400.6,
+    distanceKm: 1_882_700,
+    orbitalPeriodDays: 16.69,
+    axis: {
+      poleRaDeg: 268.72,
+      poleDecDeg: 64.83,
+      meridianDeg: 259.51,
+      meridianDegPerDay: 21.5710715,
+    },
+    facts: [
+      'It has more craters than almost any other world, because its surface has hardly changed in billions of years.',
+      'It is almost as wide as Mercury, with only about a third of the mass.',
+    ],
+    texture: callisto,
+    color: '#8f877c',
+  },
+  {
+    id: 'titan',
+    planetId: 'saturn',
+    name: 'Titan',
+    kind: 'Moon of Saturn',
+    diameterKm: 5_149.5,
+    massE24Kg: 0.13452,
+    rotationPeriodHours: 382.8,
+    distanceKm: 1_221_900,
+    orbitalPeriodDays: 15.95,
+    axis: {
+      poleRaDeg: 39.4827,
+      poleDecDeg: 83.4279,
+      meridianDeg: 186.5855,
+      meridianDegPerDay: 22.5769768,
+    },
+    facts: [
+      'It is the only moon with a thick atmosphere, and it has rivers and lakes of liquid methane.',
+      'An orange haze hides the ground from our eyes. This map shows it in infrared light.',
+    ],
+    texture: titan,
+    color: '#d9a860',
+  },
+  {
+    id: 'titania',
+    planetId: 'uranus',
+    name: 'Titania',
+    kind: 'Moon of Uranus',
+    diameterKm: 1_577.8,
+    massE24Kg: 0.0034,
+    rotationPeriodHours: 208.9,
+    distanceKm: 436_300,
+    orbitalPeriodDays: 8.706,
+    axis: {
+      poleRaDeg: 257.43,
+      poleDecDeg: -15.1,
+      meridianDeg: 77.74,
+      meridianDegPerDay: -41.3514316,
+    },
+    facts: [
+      'It is the largest moon of Uranus, about half as wide as our Moon.',
+      'Only Voyager 2 has visited, in 1986. It photographed the southern half, so the northern half of this map is a guess.',
+    ],
+    texture: titania,
+    color: '#aaa5a0',
+  },
+  {
+    id: 'triton',
+    planetId: 'neptune',
+    name: 'Triton',
+    kind: 'Moon of Neptune',
+    diameterKm: 2_705.2,
+    massE24Kg: 0.0214,
+    rotationPeriodHours: 141.0,
+    distanceKm: 354_800,
+    orbitalPeriodDays: 5.877,
+    axis: {
+      poleRaDeg: 304.2,
+      poleDecDeg: 20.6,
+      meridianDeg: 293.96,
+      meridianDegPerDay: -61.2572637,
+    },
+    facts: [
+      'It is the only large moon that orbits backwards. Neptune probably captured it.',
+      'Its surface is about −235 °C, and still it has geysers, which throw out nitrogen.',
+    ],
+    texture: triton,
+    color: '#c3c4ae',
+  },
+]
+
+export const moonsOf = (planetId: BodyId) => MOONS.filter((moon) => moon.planetId === planetId)
+
+/** Every body, from the Sun outwards, each planet followed by its moons. */
+export const BODIES: (Star | Planet | Moon)[] = [
+  SUN,
+  ...PLANETS.flatMap((planet) => [planet, ...moonsOf(planet.id)]),
+]
+
+export const findBody = (id: BodyId | null) => BODIES.find((body) => body.id === id)
+
+/** The planet a body belongs to: a moon's planet, or the planet itself. */
+export function planetIdOf(id: BodyId | null): BodyId | null {
+  return MOONS.find((moon) => moon.id === id)?.planetId ?? id
+}

@@ -1,4 +1,6 @@
 import { PLANETS, type Planet } from '../data/bodies'
+import { dateFromDays } from './clock'
+import type { Eclipse } from './eclipses'
 
 const EARTH = PLANETS.find((planet) => planet.id === 'earth')!
 
@@ -32,4 +34,24 @@ export function formatOrbit(days: number): string {
 export function formatRotation(hours: number): string {
   const length = Math.abs(hours)
   return length < 48 ? `${plain.format(length)} hours` : `${short.format(length / 24)} days`
+}
+
+const day = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
+const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone: 'UTC' })
+
+/** For example "12 August 2026". */
+export const formatDay = (days: number) => day.format(dateFromDays(days))
+
+/** For example "17:46". */
+export const formatTime = (days: number) => time.format(dateFromDays(days))
+
+/** For example "65° N, 25° W". */
+export function formatPlace(latitude: number, longitude: number): string {
+  const ns = `${Math.abs(Math.round(latitude))}° ${latitude < 0 ? 'S' : 'N'}`
+  return `${ns}, ${Math.abs(Math.round(longitude))}° ${longitude < 0 ? 'W' : 'E'}`
+}
+
+/** For example "Total solar eclipse". */
+export function eclipseName({ kind, type }: Eclipse): string {
+  return `${type[0].toUpperCase()}${type.slice(1)} ${kind} eclipse`
 }

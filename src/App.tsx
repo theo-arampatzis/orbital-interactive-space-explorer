@@ -7,6 +7,7 @@ import { ErrorBoundary } from './ui/ErrorBoundary'
 import { FactsPanel } from './ui/FactsPanel'
 import { Help } from './ui/Help'
 import { TimeControls } from './ui/TimeControls'
+import { Tools } from './ui/Tools'
 
 export function App() {
   const select = useOrbital((state) => state.select)
@@ -27,6 +28,7 @@ export function App() {
 
       <div className="overlay">
         <h1>Orbital</h1>
+        <Tools />
         <BodyList />
         {/* Empty on purpose: the camera centres on this space. See lib/clearArea.ts. */}
         <div id={CLEAR_AREA_ID} />

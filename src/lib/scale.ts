@@ -1,5 +1,17 @@
 import { Vector3 } from 'three'
-import { PLANETS, type BodyId, type Planet } from '../data/bodies'
+import {
+  PLANETS,
+  findBody,
+  moonsOf,
+  type BodyId,
+  type Moon,
+  type Planet,
+  type PlanetId,
+  type Star,
+} from '../data/bodies'
+import { axisTilt, meridianAngle, skyDirection } from './axis'
+import { LimitedTime, clock, steadyDays } from './clock'
+import { moonOrbitPole, moonVector } from './moon'
 import { orbitPosition } from './orbit'
 
 // At true scale the planets would be invisible specks: the Earth is about
@@ -14,9 +26,9 @@ export function sceneRadius(diameterKm: number): number {
   return 0.6 * (diameterKm / EARTH_DIAMETER_KM) ** 0.45
 }
 
-/** Real distance in au to distance from the Sun in scene units. The Earth is 11. */
+/** Real distance in au to distance from the Sun in scene units. The Earth is 16.5. */
 export function sceneDistance(distanceAu: number): number {
-  return 11 * distanceAu ** 0.42
+  return 16.5 * distanceAu ** 0.42
 }
 
 /** Moves a real place in au to its place in the scene. The direction stays exact. */
@@ -29,8 +41,66 @@ export function planetPosition(planet: Planet, days: number, result = new Vector
   return compress(orbitPosition(planet.orbit, days, result))
 }
 
-/** Where any body is at that time. The Sun, and the whole system, stay at the centre. */
-export function bodyPosition(id: BodyId | null, days: number): Vector3 {
-  const planet = PLANETS.find((p) => p.id === id)
-  return planet ? planetPosition(planet, days) : new Vector3()
+/**
+ * Real distance from a planet to a scene distance. It starts from the planet's surface, or
+ * the outer edge of its rings, so that no moon ends up inside. The scale is a strong one:
+ * at anything near true scale, our Moon's orbit would reach past Venus on this map.
+ */
+export function sceneMoonDistance(planet: Planet, distanceKm: number): number {
+  const edgeKm = planet.ring?.outerRadiusKm ?? planet.diameterKm / 2
+  return edgeKm * planetScale(planet) * (distanceKm / edgeKm) ** 0.18
+}
+
+/** Scene units per km on a planet. Its rings and moons have the same scale as the planet. */
+export function planetScale(planet: Planet): number {
+  return sceneRadius(planet.diameterKm) / (planet.diameterKm / 2)
+}
+
+/** The radius of any body in the scene. Moons are in true proportion to their own planet. */
+export function bodyRadius(body: Star | Planet | Moon): number {
+  if (!('planetId' in body)) return sceneRadius(body.diameterKm)
+  return (body.diameterKm / 2) * planetScale(planetOf(body))
+}
+
+export const planetOf = (moon: Moon) => PLANETS.find((planet) => planet.id === moon.planetId)!
+
+/** From a planet to its moon in the scene. */
+export function moonOffset(moon: Moon, days: number, result = new Vector3()): Vector3 {
+  const steady = steadyDays(days)
+  if (moon.axis) {
+    // The moon's longitude 0 faces the planet, so the moon is the opposite way from there.
+    const angle = meridianAngle(moon.axis, steady) + Math.PI
+    result.set(Math.cos(angle), 0, -Math.sin(angle)).applyQuaternion(axisTilt(moon.axis))
+    result.multiplyScalar(moon.distanceKm)
+  } else {
+    moonVector(steady, result)
+  }
+  return result.setLength(sceneMoonDistance(planetOf(moon), result.length()))
+}
+
+/** The direction square to a moon's orbit. */
+export function moonOrbitUp(moon: Moon, days: number): Vector3 {
+  if (!moon.axis) return moonOrbitPole(steadyDays(days))
+  return skyDirection(moon.axis.poleRaDeg, moon.axis.poleDecDeg)
+}
+
+/**
+ * The time each planet's moons run on. Io goes around in under two days, so at 10 days per
+ * second it would only flicker. The limit lets the fastest moon of a planet go around once in
+ * 2.5 seconds, and slows its other moons by just as much, so they keep their rhythm.
+ */
+const moonTimes = new Map(
+  PLANETS.map((planet) => {
+    const periods = moonsOf(planet.id).map((moon) => moon.orbitalPeriodDays)
+    return [planet.id, new LimitedTime(Math.min(...periods) * 0.4)]
+  }),
+)
+export const moonDays = (planetId: PlanetId) => moonTimes.get(planetId)!.days
+
+/** Where any body is drawn now. The Sun, and the whole system, stay at the centre. */
+export function shownPosition(id: BodyId | null): Vector3 {
+  const body = findBody(id)
+  if (!body || body.id === 'sun') return new Vector3()
+  if (!('planetId' in body)) return planetPosition(body as Planet, clock.days)
+  return planetPosition(planetOf(body), clock.days).add(moonOffset(body, moonDays(body.planetId)))
 }

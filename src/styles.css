@@ -34,6 +34,7 @@ main {
   display: grid;
   grid-template:
     'title clear facts' auto
+    'tools clear facts' auto
     'bodies clear facts' minmax(0, 1fr)
     'bodies time facts' auto
     'help help help' auto / 184px minmax(0, 1fr) auto;
@@ -59,6 +60,88 @@ h1 {
   grid-area: title;
   font-size: 22px;
   line-height: 1.2;
+}
+
+.tools {
+  grid-area: tools;
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.tools > .outlined {
+  flex: 1;
+  background: var(--panel);
+}
+
+dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-height: min(760px, calc(100dvh - 24px));
+  margin: auto;
+  padding: 0;
+  color: inherit;
+}
+
+dialog::backdrop {
+  background: rgb(5 7 10 / 0.6);
+}
+
+.dialog-body {
+  padding: 18px 20px;
+}
+
+.hint {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.eclipses {
+  margin-block: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.eclipses button {
+  display: grid;
+  grid-template-columns: 11em 1fr;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 8px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.eclipses button:hover {
+  background: rgb(255 255 255 / 0.05);
+}
+
+.eclipse-view {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  background: var(--space);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.eclipse-view text {
+  fill: var(--muted);
+  font-size: 7px;
+}
+
+/* A new moon is black against the sky. The outline shows where it is. */
+.new-moon {
+  fill: var(--space);
+  stroke: #55616d;
+  stroke-width: 0.6;
+}
+
+.shadow-edge {
+  fill: none;
+  stroke: #55616d;
+  stroke-width: 0.6;
 }
 
 ul {
@@ -114,6 +197,15 @@ button:focus-visible {
 /* Inside a scrolling panel, an outline further out would be cut off. */
 .panel button:focus-visible {
   outline-offset: -2px;
+}
+
+.bodies .moon button {
+  padding-left: 26px;
+}
+
+.bodies .moon .thumb {
+  width: 14px;
+  height: 14px;
 }
 
 .bodies button:hover,
@@ -325,11 +417,11 @@ small {
 @media (max-width: 820px) {
   .overlay {
     grid-template:
-      'title help' auto
-      'clear clear' minmax(0, 1fr)
-      'time time' auto
-      'facts facts' auto
-      'bodies bodies' auto / minmax(0, 1fr) auto;
+      'title tools help' auto
+      'clear clear clear' minmax(0, 1fr)
+      'time time time' auto
+      'facts facts facts' auto
+      'bodies bodies bodies' auto / auto minmax(0, 1fr) auto;
     gap: 8px;
     padding: 12px;
   }
@@ -345,6 +437,10 @@ small {
   .bodies button {
     min-height: 44px;
     padding-inline: 12px;
+  }
+
+  .bodies .moon button {
+    padding-left: 12px;
   }
 
   .outlined {

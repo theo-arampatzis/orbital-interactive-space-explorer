@@ -12,6 +12,14 @@ const LONGEST_FRAME_SECONDS = 0.1
 export const daysFromMs = (ms: number) => (ms - EPOCH_MS) / MS_PER_DAY
 export const dateFromDays = (days: number) => new Date(EPOCH_MS + days * MS_PER_DAY)
 
+/**
+ * Clocks on the Earth are corrected now and then to follow its slightly uneven spin. The
+ * formulas for the Moon and the axes want a steady time, which is 69 seconds ahead of
+ * clocks today. In other centuries the gap is a different one, by a minute or more.
+ */
+const STEADY_AHEAD_DAYS = 69 / 86_400
+export const steadyDays = (days: number) => days + STEADY_AHEAD_DAYS
+
 export const clock = {
   /** Days since the epoch. Sets where each planet is on its orbit. */
   days: daysFromMs(Date.now()),

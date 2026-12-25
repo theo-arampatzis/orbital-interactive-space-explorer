@@ -4,6 +4,7 @@ import { Suspense } from 'react'
 import { PLANETS } from '../data/bodies'
 import { CameraRig } from './CameraRig'
 import { Clock } from './Clock'
+import { EclipseShade } from './eclipseShade'
 import { OrbitPath } from './OrbitPath'
 import { Planet } from './Planet'
 import { Sun } from './Sun'
@@ -12,12 +13,13 @@ import { Sun } from './Sun'
 export function SpaceScene() {
   return (
     // flat turns off film-style colour grading, so the maps keep their own colours.
-    <Canvas flat camera={{ fov: 45, near: 0.05, far: 1000, position: [-25, 42, 68] }}>
+    <Canvas flat camera={{ fov: 45, near: 0.02, far: 1500, position: [-37, 63, 102] }}>
       <color attach="background" args={['#05070a']} />
       {/* A little light everywhere, so night sides are dark but not lost. */}
       <ambientLight intensity={0.35} />
-      <Stars radius={260} depth={80} count={3500} factor={7} saturation={0} fade speed={0} />
+      <Stars radius={400} depth={120} count={3500} factor={11} saturation={0} fade speed={0} />
       <Clock />
+      <EclipseShade />
       <CameraRig />
 
       {PLANETS.map((planet) => (
