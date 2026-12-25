@@ -1,0 +1,28 @@
+import { defineConfig, devices } from '@playwright/test'
+
+/** Tests that use the finished site the way a visitor does, on a computer and on a phone. */
+export default defineConfig({
+  testDir: 'e2e',
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  // Test machines have no graphics card. 3D works there, but slowly.
+  timeout: 60_000,
+  expect: { timeout: 15_000 },
+  workers: 2,
+  reporter: 'list',
+  use: {
+    baseURL: 'http://localhost:4173',
+    actionTimeout: 15_000,
+    trace: 'retain-on-failure',
+    launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+  },
+  projects: [
+    { name: 'computer', use: { ...devices['Desktop Chrome'], viewport: { width: 1100, height: 700 } } },
+    { name: 'phone', use: { ...devices['Pixel 7'], deviceScaleFactor: 1 } },
+  ],
+  webServer: {
+    command: 'npm run build && npm run preview -- --port 4173 --strictPort',
+    url: 'http://localhost:4173',
+    reuseExistingServer: !process.env.CI,
+  },
+})
