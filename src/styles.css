@@ -81,12 +81,13 @@ h1 {
 .modes {
   grid-area: modes;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .modes > .outlined {
-  flex: 1;
-  padding-inline: 5px;
+  flex: 1 0 auto;
+  padding-inline: 4px;
   white-space: nowrap;
   background: var(--panel);
 }
@@ -95,6 +96,11 @@ h1 {
   background: var(--line);
   border-color: var(--muted);
   color: #fff;
+}
+
+.modes > .hint {
+  margin: 0;
+  text-shadow: var(--readable);
 }
 
 /* Lies in the lower part of the clear area, and lets the mouse through beside its panel. */
@@ -279,6 +285,18 @@ button:focus-visible {
   padding: 6px;
 }
 
+.bodies .group {
+  margin-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.bodies h2 {
+  padding: 10px 10px 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
 .bodies button {
   display: flex;
   align-items: center;
@@ -328,6 +346,13 @@ button:focus-visible {
   border-radius: 50%;
   background-position: center;
   background-size: auto 100%;
+}
+
+/* Things without a surface map have the colour of their line. */
+.dot {
+  width: 10px;
+  height: 10px;
+  margin: 5px;
 }
 
 .time {
@@ -488,6 +513,69 @@ small {
   margin-top: 8px;
 }
 
+/* A line with a dot for each moment. Those that have passed are filled. */
+.timeline {
+  margin-top: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.facts .timeline li {
+  position: relative;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.timeline li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  border-left: 1px solid #55616d;
+}
+
+.timeline li:first-child::before {
+  top: 14px;
+}
+
+.timeline li:last-child::before {
+  bottom: calc(100% - 14px);
+}
+
+.timeline li::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  background: #0a0e13;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+}
+
+.timeline li[data-reached='true']::after {
+  background: var(--text);
+}
+
+.timeline button {
+  width: 100%;
+  padding: 5px 8px;
+  background: none;
+  border: 0;
+  border-radius: 2px;
+  text-align: left;
+}
+
+.timeline button:hover {
+  background: rgb(255 255 255 / 0.05);
+}
+
+.timeline button[aria-current] {
+  background: var(--line);
+}
+
 .facts-steps {
   display: flex;
   margin-top: 16px;
@@ -607,6 +695,23 @@ small {
 
   .bodies ul {
     display: flex;
+  }
+
+  .bodies .group {
+    display: flex;
+    align-items: center;
+    margin: 0 0 0 6px;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .bodies h2 {
+    padding: 0 6px 0 12px;
+    white-space: nowrap;
+  }
+
+  .timeline button {
+    min-height: 44px;
   }
 
   .bodies button {

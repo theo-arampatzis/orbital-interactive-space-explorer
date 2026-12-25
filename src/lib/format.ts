@@ -1,4 +1,4 @@
-import { PLANETS, type BodyId, type Planet } from '../data/bodies'
+import { PLANETS, type PlaceId, type Planet } from '../data/bodies'
 import { dateFromDays } from './clock'
 import type { Eclipse } from './eclipses'
 import { LIGHT_KM_PER_SECOND } from './light'
@@ -12,7 +12,7 @@ const distance = new Intl.NumberFormat('en', { maximumSignificantDigits: 4 })
 export const formatNumber = (value: number) => plain.format(value)
 
 /** A name inside a sentence: "the Moon", but "Mars". */
-export const inSentence = ({ id, name }: { id: BodyId; name: string }) =>
+export const inSentence = ({ id, name }: { id: PlaceId; name: string }) =>
   id === 'sun' || id === 'earth' || id === 'moon' ? `the ${name}` : name
 
 export const capitalised = (text: string) => text[0].toUpperCase() + text.slice(1)
@@ -42,6 +42,12 @@ export function formatDuration(seconds: number): string {
   if (s < 60) return `${s} s`
   const min = Math.floor(s / 60)
   return min < 60 ? `${min} min ${s % 60} s` : `${Math.floor(min / 60)} h ${min % 60} min`
+}
+
+/** For example "352,000 km", "778.5 million km" or "25.9 billion km". */
+export function formatKm(km: number): string {
+  if (km >= 1e9) return `${distance.format(km / 1e9)} billion km`
+  return km >= 1e6 ? `${distance.format(km / 1e6)} million km` : `${short.format(km)} km`
 }
 
 /** Slow ones in km per second, and fast ones next to light. */

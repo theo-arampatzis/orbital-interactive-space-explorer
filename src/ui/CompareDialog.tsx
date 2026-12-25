@@ -69,7 +69,7 @@ export function CompareDialog({ onClose }: { onClose: () => void }) {
   const selectedId = useOrbital((state) => state.selectedId)
   const [leftId, setLeftId] = useState<BodyId>('earth')
   const [rightId, setRightId] = useState<BodyId>(
-    selectedId && selectedId !== 'earth' ? selectedId : 'jupiter',
+    selectedId !== 'earth' ? (findBody(selectedId)?.id ?? 'jupiter') : 'jupiter',
   )
   const left = findBody(leftId)!
   const right = findBody(rightId)!

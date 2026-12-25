@@ -16,7 +16,8 @@ export function SkyLight() {
 
   useFrame((_, delta) => {
     if (!light.current) return
-    const goal = openPlanetId(useOrbital.getState()) === null ? FAR : CLOSE
+    const state = useOrbital.getState()
+    const goal = openPlanetId(state) === null || state.replay ? FAR : CLOSE
     const left = goal - light.current.intensity
     if (left === 0) return
     const step = Math.min(delta, 0.1) * CHANGE_PER_SECOND

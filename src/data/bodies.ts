@@ -16,6 +16,8 @@ import titania from '../assets/textures/titania.webp'
 import triton from '../assets/textures/triton.webp'
 import uranus from '../assets/textures/uranus.webp'
 import venus from '../assets/textures/venus.webp'
+import { findSmallWorld, type SmallWorld, type SmallWorldId } from './smallWorlds'
+import { findCraft, type CraftId, type Spacecraft } from './spacecraft'
 
 export type PlanetId =
   | 'mercury'
@@ -38,6 +40,10 @@ export type MoonId =
   | 'triton'
 
 export type BodyId = 'sun' | PlanetId | MoonId
+
+/** Anything you can visit. */
+export type PlaceId = BodyId | SmallWorldId | CraftId
+export type Place = Star | Planet | Moon | SmallWorld | Spacecraft
 
 /** Which way a body's axis points, and how far round it has turned. */
 export interface Axis {
@@ -616,20 +622,22 @@ export const MOONS: Moon[] = [
   },
 ]
 
-const planetOfMoonId = new Map<BodyId | null, PlanetId>(MOONS.map((moon) => [moon.id, moon.planetId]))
+const planetOfMoonId = new Map<PlaceId | null, PlanetId>(MOONS.map((moon) => [moon.id, moon.planetId]))
 
-export const moonsOf = (planetId: BodyId) => MOONS.filter((moon) => moon.planetId === planetId)
+export const moonsOf = (planetId: PlaceId) => MOONS.filter((moon) => moon.planetId === planetId)
 
-/** Every body, from the Sun outwards, each planet followed by its moons. */
+/** The Sun, planets and moons, from the Sun outwards, each planet followed by its moons. */
 export const BODIES: (Star | Planet | Moon)[] = [
   SUN,
   ...PLANETS.flatMap((planet) => [planet, ...moonsOf(planet.id)]),
 ]
 
-const bodyById = new Map<BodyId | null, Star | Planet | Moon>(BODIES.map((body) => [body.id, body]))
-export const findBody = (id: BodyId | null) => bodyById.get(id)
+const bodyById = new Map<PlaceId | null, Star | Planet | Moon>(BODIES.map((body) => [body.id, body]))
+export const findBody = (id: PlaceId | null) => bodyById.get(id)
+export const findPlace = (id: PlaceId | null): Place | undefined =>
+  findBody(id) ?? findSmallWorld(id) ?? findCraft(id)
 
-/** The planet a body belongs to: a moon's planet, or the planet itself. */
-export function planetIdOf(id: BodyId | null): BodyId | null {
+/** The planet a body belongs to: a moon's planet, or otherwise the body itself. */
+export function planetIdOf(id: PlaceId | null): PlaceId | null {
   return planetOfMoonId.get(id) ?? id
 }

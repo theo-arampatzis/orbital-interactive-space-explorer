@@ -25,11 +25,14 @@ and adjusted the originals.
 | `titan.webp` | [NASA / JPL-Caltech / Space Science Institute, Cassini](https://science.nasa.gov/resource/titan-mosaic-the-surface-under-the-haze/), via USGS | Public domain | Resized. Areas that no spacecraft photographed well are painted in, with an image model, to continue the ground around them |
 | `titania.webp` | [NASA / JPL / USGS, Voyager 2 (Tammy Becker)](https://space.jpl.nasa.gov/tmaps/uranus.html) | Public domain | Resized. Areas that no spacecraft photographed well are painted in, with an image model, to continue the ground around them. That includes the whole north |
 | `triton.webp` | [NASA / JPL-Caltech / Lunar and Planetary Institute (Paul Schenk), Voyager 2](https://science.nasa.gov/resource/map-of-triton/) | Public domain | Resized. The far north, which was dark in 1989, is a plain colour |
+| `ceres.webp` | [NASA / JPL-Caltech / UCLA / MPS / DLR / IDA, Dawn](https://dawngis.dlr.de/data/Ceres/mosaic_ceres.php) | Public domain | Combined from three mosaics, resized. A small area at the south pole that was in shadow is a plain grey |
+| `vesta.webp` | [NASA / JPL-Caltech / UCLA / MPS / DLR / IDA, Dawn](https://commons.wikimedia.org/wiki/File:Vesta_map_for_GeoHack.png) | Public domain | Turned 30°, slightly warmer grey, resized. The far north, which was dark, is a plain tone |
+| `pluto.webp` | [NASA / Johns Hopkins University Applied Physics Laboratory / Southwest Research Institute, New Horizons](https://commons.wikimedia.org/wiki/File:Pluto_color_mapmosaic.jpg) | Public domain | Resized. The south and the side that New Horizons saw only from afar are painted in, with an image model, to continue the ground around them |
 
 Some things to know when describing these pictures: the Venus map shows radar
 brightness of the ground under the clouds, not what the eye would see, and the
 Uranus and Neptune maps are more saturated than the real planets. The Titan map is
-infrared, because haze hides the ground from the eye. The painted parts of the moon maps
+infrared, because haze hides the ground from the eye. The painted parts of the moon and Pluto maps
 are guesses, not observations.
 
 NASA, the USGS and the artists above do not endorse this project.

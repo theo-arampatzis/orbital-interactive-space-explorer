@@ -2,7 +2,7 @@ import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef, type ComponentRef } from 'react'
 import { MathUtils, Matrix4, PerspectiveCamera, Quaternion, Vector2, Vector3 } from 'three'
-import type { BodyId } from '../data/bodies'
+import type { PlaceId } from '../data/bodies'
 import { getClearArea } from '../lib/clearArea'
 import { shownPosition } from '../lib/scale'
 import { useOrbital } from '../store'
@@ -52,7 +52,7 @@ export function CameraRig() {
   /** Meanwhile, where the picture slides to. Measured once the panels have moved. */
   const tripShift = useRef<Vector2 | null>(null)
   /** The body the camera travels with, and where that body was last frame. */
-  const followed = useRef<{ id: BodyId | null; position: Vector3 }>({
+  const followed = useRef<{ id: PlaceId | null; position: Vector3 }>({
     id: null,
     position: new Vector3(),
   })
@@ -101,7 +101,9 @@ export function CameraRig() {
   function endFlight() {
     if (!flight.current || !controls.current) return
     controls.current.minDistance = flight.current.to?.minDistance ?? 0
-    const id = useOrbital.getState().selectedId
+    const { selectedId, replay } = useOrbital.getState()
+    // A whole mission is seen from far away, with the Sun in the middle.
+    const id = replay ? null : selectedId
     followed.current.id = id
     shownPosition(id, followed.current.position)
     if (flight.current.progress > ALMOST_THERE) useOrbital.getState().setArrived()
@@ -146,6 +148,7 @@ export function CameraRig() {
       useOrbital.getState().eclipse,
       size.height,
       getClearArea(size.width, size.height),
+      useOrbital.getState().replay,
     ))
     const seconds = Math.min(delta, LONGEST_FRAME_SECONDS)
     const progress = Math.min(1, flight.current.progress + seconds / FLIGHT_SECONDS)

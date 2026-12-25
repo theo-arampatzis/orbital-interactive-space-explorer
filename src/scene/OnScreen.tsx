@@ -1,27 +1,31 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect } from 'react'
 import { Vector3, type PerspectiveCamera } from 'three'
-import { BODIES, planetIdOf, type BodyId } from '../data/bodies'
+import { BODIES, findBody, planetIdOf, type Place, type PlaceId } from '../data/bodies'
+import { SMALL_WORLDS } from '../data/smallWorlds'
+import { SPACECRAFT } from '../data/spacecraft'
 import { chooseLabels, type LabelBox } from '../lib/labels'
 import { useOrbital } from '../store'
 import { bodiesOnScreen, labelsOnScreen, type BodyOnScreen } from './bodiesOnScreen'
 
 /** The Sun and planets are never drawn smaller than this, or from afar they would vanish. */
 const SMALLEST_RADIUS_PX = 4
+/** Asteroids and spacecraft are a bit smaller, so that they do not look like planets. */
+const SMALLEST_SMALL_RADIUS_PX = 3
 /** At true scale they are only dots, so that they do not look like planets. */
 const SMALLEST_DOT_PX = 2
-const SMALLEST_MOON_DOT_PX = 1.4
+const SMALLEST_SMALL_DOT_PX = 1.4
 const LABEL_GAP_PX = 5
 /** The selection ring is this much wider than what it goes around. */
 export const RING_SIZE = 1.2
 
 /**
  * When two names meet, the first in this list keeps its own. The Earth is what people look for,
- * the Sun is clear without a name, and between the rest the larger body wins.
+ * the Sun is clear without a name, and between the rest the larger body wins. Spacecraft come last.
  */
-const importance = ({ id, diameterKm }: (typeof BODIES)[number]) =>
-  id === 'earth' ? Infinity : id === 'sun' ? -1 : diameterKm
-const BY_IMPORTANCE = [...BODIES].sort((a, b) => importance(b) - importance(a)).map((body) => body.id)
+const importance = (place: Place) =>
+  place.id === 'earth' ? Infinity : place.id === 'sun' ? -1 : 'diameterKm' in place ? place.diameterKm : 0
+const BY_IMPORTANCE = [...BODIES, ...SMALL_WORLDS, ...SPACECRAFT].sort((a, b) => importance(b) - importance(a)).map((body) => body.id)
 
 const point = new Vector3()
 // Filled again in each frame. Going through a Map directly would make new objects every time.
@@ -51,7 +55,7 @@ function isCovered(body: BodyOnScreen): boolean {
   return false
 }
 
-function addLabel(id: BodyId, width: number, height: number, selected: boolean) {
+function addLabel(id: PlaceId, width: number, height: number, selected: boolean) {
   const label = labelsOnScreen.get(id)
   if (!label) return
   const body = bodiesOnScreen.get(id)
@@ -108,7 +112,10 @@ export function OnScreen() {
       const isMoon = planetIdOf(body.id) !== body.id
       // On the map moons keep their size, or they would run into their planet.
       if (isMoon && !trueScale) continue
-      const smallest = !trueScale ? SMALLEST_RADIUS_PX : isMoon ? SMALLEST_MOON_DOT_PX : SMALLEST_DOT_PX
+      const isSmall = isMoon || !findBody(body.id)
+      const smallest = trueScale
+        ? isSmall ? SMALLEST_SMALL_DOT_PX : SMALLEST_DOT_PX
+        : isSmall ? SMALLEST_SMALL_RADIUS_PX : SMALLEST_RADIUS_PX
       body.shape.scale.setScalar(Math.max(1, smallest / (body.radius * body.pixels)))
     }
 

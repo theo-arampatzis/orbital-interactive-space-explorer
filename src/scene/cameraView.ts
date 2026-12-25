@@ -1,9 +1,11 @@
 import { Vector2, Vector3 } from 'three'
-import { SUN, findBody, moonsOf, type BodyId, type Moon, type Planet } from '../data/bodies'
+import { SUN, findBody, findPlace, moonsOf, type Moon, type PlaceId, type Planet } from '../data/bodies'
+import { findCraft, type Spacecraft } from '../data/spacecraft'
 import { sharedAxisTilt } from '../lib/axis'
 import type { ClearArea } from '../lib/clearArea'
+import { clock } from '../lib/clock'
 import { placeToVector, type Eclipse } from '../lib/eclipses'
-import { bodyRadius, isTrueScale, sceneDistance, sceneMoonDistance, sceneRadius, shownPosition } from '../lib/scale'
+import { bodyRadius, craftHost, isTrueScale, sceneDistance, sceneMoonDistance, sceneRadius, shownPosition } from '../lib/scale'
 import { closestTo } from './steering'
 
 const OVERVIEW_DIRECTION = new Vector3(-0.34, 0.58, 0.94).normalize()
@@ -23,7 +25,7 @@ const RING_OPENING = 0.36
 
 export interface View {
   /** The body this view travels with. The two points below are measured from it. */
-  bodyId: BodyId | null
+  bodyId: PlaceId | null
   target: Vector3
   position: Vector3
   minDistance: number
@@ -33,28 +35,36 @@ export interface View {
 
 /** Works out where the camera should stand to look at a body, or at everything. */
 export function viewOf(
-  id: BodyId | null,
+  id: PlaceId | null,
   eclipse: Eclipse | null,
   screenHeight: number,
   clear: ClearArea,
+  /** True to see all of a spacecraft's mission, and not only the spacecraft. */
+  wholeMission = false,
 ): View {
+  const craft = findCraft(id)
+  // There is nothing to see of a craft before its launch or after its end, so look at where it is.
+  const at = craft && craftHost(craft, clock.days)
+  if (at && !wholeMission) return { ...viewOf(at, null, screenHeight, clear), bodyId: id }
+
   const tall = clear.width < clear.height
   const overview = tall ? TALL_OVERVIEW_DIRECTION : OVERVIEW_DIRECTION
 
-  if (id === null) {
+  if (id === null || wholeMission) {
     // In a narrow space stand further back, so that Neptune's orbit still fits.
     const fit = (Math.max(1, (1.4 * clear.height) / clear.width) * screenHeight) / clear.height
     return {
-      bodyId: id,
+      bodyId: null,
       target: new Vector3(),
-      position: overview.clone().multiplyScalar(Math.min(sceneDistance(SYSTEM_AU) * OVERVIEW_DISTANCE * fit, maxDistance())),
+      position: overview.clone().multiplyScalar(Math.min(sceneDistance(craft?.reachAu ?? SYSTEM_AU) * OVERVIEW_DISTANCE * fit, maxDistance())),
       minDistance: sceneRadius(SUN.diameterKm) * 1.4,
       shift: clear.shift.clone().setY(clear.shift.y + clear.height * OVERVIEW_RAISE),
     }
   }
 
-  const body = findBody(id)!
+  const body = findPlace(id)!
   const radius = bodyRadius(body)
+  if (craft) return craftView(craft, radius, screenHeight / Math.min(clear.width, clear.height), clear)
   // Stand back far enough to have a planet's moons in the picture too. At true scale they are so
   // far out that the planet itself would be a dot.
   const widest = isTrueScale() ? 0 : Math.max(
@@ -75,8 +85,46 @@ export function viewOf(
   }
 }
 
+/** On the map a craft is seen from this far, or from farther if that shows a planet beside it. */
+const CRAFT_DISTANCE = 1.5
+const FARTHEST_WITH_PLANET = 20
+const nearby = new Vector3()
+
+/** Stands so that the planet a craft flies past is behind it, and so that the Sun shines on both. */
+function craftView(craft: Spacecraft, radius: number, fit: number, clear: ClearArea): View {
+  const place = shownPosition(craft.id)
+  let distance = isTrueScale() ? radius * 7 : CRAFT_DISTANCE
+  const direction = place.clone().negate().normalize()
+  const target = new Vector3()
+  let gap = Infinity
+  for (const id of craft.visits) {
+    const away = nearby.copy(place).sub(shownPosition(id))
+    const reach = bodyRadius(findPlace(id)!)
+    if (away.length() >= gap || away.length() > reach * 60) continue
+    gap = away.length()
+    const wanted = (gap + reach) * 1.8
+    if (!isTrueScale() && wanted < FARTHEST_WITH_PLANET) {
+      distance = Math.max(CRAFT_DISTANCE, wanted)
+      // Between the two, so that both are in the picture.
+      target.copy(away).multiplyScalar(-0.45)
+    }
+    // At true scale the planet can be far behind, so look almost straight at it.
+    direction.copy(place).negate().normalize().addScaledVector(away.normalize(), isTrueScale() ? 5 : 1.1)
+  }
+  direction.setY(direction.y + 0.45)
+  // A little to the side, or the craft would be exactly in front of the planet.
+  direction.normalize().applyAxisAngle(UP, isTrueScale() ? 0.12 : 0.35)
+  return {
+    bodyId: craft.id,
+    target,
+    position: direction.multiplyScalar(distance * fit).add(target),
+    minDistance: closestTo(radius),
+    shift: clear.shift,
+  }
+}
+
 /** For a planet or moon: partly on the Sun's side, so that most of the picture is in daylight. */
-function daylightDirection(id: BodyId): Vector3 {
+function daylightDirection(id: PlaceId): Vector3 {
   const body = findBody(id)
   const sunward = shownPosition(id).negate().normalize()
   const from = (angle: number) => sunward.clone().applyAxisAngle(UP, angle).setY(0.5).normalize()

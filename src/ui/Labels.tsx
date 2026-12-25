@@ -1,8 +1,11 @@
-import { BODIES, type BodyId } from '../data/bodies'
+import { BODIES, type Place, type PlaceId } from '../data/bodies'
+import { SMALL_WORLDS } from '../data/smallWorlds'
+import { SPACECRAFT } from '../data/spacecraft'
+import { useShallow } from 'zustand/react/shallow'
 import { labelsOnScreen } from '../scene/bodiesOnScreen'
-import { openPlanetId, useOrbital } from '../store'
+import { openPlanetId, showsCraft, showsSmallWorld, useOrbital } from '../store'
 
-function register(id: BodyId, element: HTMLElement) {
+function register(id: PlaceId, element: HTMLElement) {
   labelsOnScreen.set(id, {
     element,
     x: 0,
@@ -30,9 +33,15 @@ export function Labels() {
 
   // Names of moons only close up. From afar they would cover the planet.
   const openId = useOrbital(openPlanetId)
-  const named = BODIES.filter((body) =>
-    'planetId' in body ? body.planetId === openId : !watching || body.id === 'earth',
-  )
+  const craft = useOrbital(showsCraft)
+  const worlds = useOrbital(useShallow((state) => SMALL_WORLDS.filter(({ id }) => showsSmallWorld(id)(state))))
+  const named: Place[] = [
+    ...BODIES.filter((body) =>
+      'planetId' in body ? body.planetId === openId : !watching || body.id === 'earth',
+    ),
+    ...worlds,
+    ...(craft ? SPACECRAFT : []),
+  ]
 
   return (
     <div className="labels">

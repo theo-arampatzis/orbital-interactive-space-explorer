@@ -1,8 +1,10 @@
 import { Canvas } from '@react-three/fiber'
 import { Fragment, Suspense, useRef, type RefObject } from 'react'
 import { PLANETS } from '../data/bodies'
+import { SMALL_WORLDS } from '../data/smallWorlds'
 import { useOrbital } from '../store'
 import { Labels } from '../ui/Labels'
+import { Belt } from './Belt'
 import { CameraRig } from './CameraRig'
 import { Clock } from './Clock'
 import { DepthRange, MAP_RANGE } from './DepthRange'
@@ -13,6 +15,8 @@ import { OrbitPath } from './OrbitPath'
 import { Planet } from './Planet'
 import { Redraw } from './Redraw'
 import { SkyLight } from './SkyLight'
+import { MaybeSmallWorld } from './SmallWorld'
+import { AllSpacecraft } from './Spacecraft'
 import { Starfield } from './Starfield'
 import { Sun } from './Sun'
 
@@ -21,6 +25,7 @@ export function SpaceScene() {
   const playing = useOrbital((state) => state.playing)
   const tripTo = useOrbital((state) => state.tripTo)
   const trueScale = useOrbital((state) => state.trueScale)
+  const watching = useOrbital((state) => state.eclipse !== null)
   const stage = useRef<HTMLDivElement>(null)
 
   return (
@@ -48,7 +53,12 @@ export function SpaceScene() {
         {/* Another scale changes the size of everything, so everything is built again. */}
         <Fragment key={trueScale ? 'true scale' : 'map'}>
           {PLANETS.map((planet) => (
-            <OrbitPath key={planet.id} planet={planet} />
+            <OrbitPath
+              key={planet.id}
+              body={planet}
+              orbitOn={() => planet.orbit}
+              hidden={watching && planet.id !== 'earth'}
+            />
           ))}
 
           {/* Shows the bodies once their surface maps have finished loading. */}
@@ -59,6 +69,15 @@ export function SpaceScene() {
             ))}
             <OnScreen />
           </Suspense>
+
+          {/* Each waits for its own map, so that the planets stay while it loads. */}
+          {SMALL_WORLDS.map((world) => (
+            <Suspense key={world.id} fallback={null}>
+              <MaybeSmallWorld world={world} />
+            </Suspense>
+          ))}
+          <AllSpacecraft />
+          <Belt />
         </Fragment>
       </Canvas>
       <Labels />

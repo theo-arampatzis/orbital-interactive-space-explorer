@@ -6,7 +6,8 @@ says what a part does, why it exists, and where it lives.
 ## The big picture
 
 ```
-data/bodies.ts  ->  lib/orbit.ts, moon.ts, axis.ts   (where things really are)
+data/*.ts, data/saved/  ->  lib/orbit.ts, moon.ts, axis.ts, ovals.ts, tracks.ts
+                          |                  |        (where things really are)
                           |                  |
                     lib/scale.ts      lib/eclipses.ts   (real shadows)
                           |                  |
@@ -87,6 +88,37 @@ its real tilt and direction.
 A position depends only on the date. Nothing is added up frame by frame, which is why the
 app can jump to any date at once and small errors never pile up.
 
+### `data/saved/` and `scripts/fetch-jpl.mjs`: figures from NASA JPL
+
+JPL has a free service, *Horizons*, that says where any spacecraft or asteroid is at any moment. The app
+does not ask it while you look at the page, because JPL's rules forbid that for websites. So a script asks
+beforehand and saves the answers as files. The page then also works when JPL's service is down, and
+opens faster. Run the script again to get newer figures.
+
+The answers are long: Cassini's path alone is more than 200,000 lines. The script throws away every
+line that can be worked out from its neighbours. That leaves a few thousand numbers.
+
+### `lib/tracks.ts`: where the spacecraft are
+
+A spacecraft swings past planets and fires its engines, so no single oval fits. Instead, the file has a
+list of moments with a place *and a speed* for each. Between two of them there is exactly one simple
+curve that has the right place and speed at both ends (a *Hermite curve*). That is why Voyager 1 needs
+only a handful of moments between Saturn and today: it flies almost straight.
+
+Near a planet, the path is measured from that planet and not from the Sun. The app's own planets are
+off by up to a few thousandths of their distance, which is more than the width of Jupiter. Measured from
+the Sun, Voyager could seem to fly through it. Measured from Jupiter, it passes exactly as
+closely as it did in 1979.
+
+The file of paths is fetched only when somebody first asks for the spacecraft.
+
+### `lib/ovals.ts`: asteroids and Pluto
+
+These do follow ovals, but the planets keep pulling them a little to the side. JPL's oval for one
+day is slowly less right for other days. So there is one for every four years, and the app takes the
+nearest. For Apophis there is one for just before 13 April 2029 and one for just after, because on that day the
+Earth bends its orbit.
+
 ### `lib/moon.ts`: our Moon
 
 The Sun pulls on the Moon too, and an oval is not good enough for eclipses. So this file adds
@@ -113,6 +145,12 @@ and about 3 times here. Only the length changes. The direction from the Sun stay
 Moons have true proportions next to their own planet, but their distance is squeezed even more.
 At a milder scale our Moon would run into Venus. A test checks that no moon can touch
 a neighbouring planet.
+
+Spacecraft need one more trick. The map draws Jupiter hundreds of times too large, so a craft that flies past
+would vanish inside it. `craftPosition` moves it outwards near the planets it visits, by a rule much like that of the moons,
+and fades that out farther away. The direction from the planet stays the real one.
+The line of its path does the same close up. In the view of the whole system the line is the plain curve, because
+so many small bends would only distract there.
 
 **True scale** is a switch in the same file. When it is on, each function gives back the real
 number, and one unit is one kilometre. The planets, moons, orbits and camera all ask this file, so
@@ -180,7 +218,8 @@ or it would flicker when two planets pass each other.
 ### `store.ts`: what is selected, and how time runs
 
 `playing` and `daysPerSecond` are set by the time bar. `eclipse` is the eclipse on show, if any. The selection is one value,
-`selectedId`, and one action, `select`. A click in the 3D scene
+`selectedId`, and one action, `select`. `group` says if the asteroids or the spacecraft are on show, and `replay` is true
+while a whole mission plays. A click in the 3D scene
 or in the list sets it, and the list, the panel, the ring, the orbit line and the
 camera all react. Without a store, these values would have to be handed down through
 every component between.
@@ -218,6 +257,30 @@ around the Sun and only has to know its place next to the planet.
 In each frame a planet asks `lib/scale.ts` where it is now and moves there. The spin is inside
 the tilt, so the axis keeps pointing the same way all year. On the real Earth, that is what
 causes the seasons.
+
+### `scene/SmallWorld.tsx`, `rock.ts` and `Belt.tsx`: asteroids
+
+`SmallWorld` draws Pluto and the six asteroids you can visit. Ceres, Vesta and Pluto have maps made by spacecraft. The others are
+a ball that `rock.ts` stretches to its real length and width, and then dents in made-up places.
+
+`Belt` draws about 2,000 more as dots, each on its real orbit. Working out so many places would be
+too much for the processor in every frame. So the graphics card does it: a small program (a *shader*) solves Kepler's
+equation for each dot. The processor sends only one number per frame, the date.
+
+### `lib/craftPath.ts`: the lines of the flights
+
+It turns a mission into a line of points. Then it leaves out each point that a straight line passes close
+enough to, so a long straight stretch needs only a few and a tight turn keeps many. You cannot see the
+difference, and slow phones have much less to draw.
+
+### `scene/Spacecraft.tsx` and `CraftModel.tsx`: spacecraft
+
+Each craft is built from a few boxes, drums and a dish, in code. So no 3D files have to load, and nobody else's
+work is used. The dish or the shield looks at the Sun.
+
+At true scale Voyager is 17 metres long with a planet thousands of kilometres behind it. The graphics card has
+limited steps to tell what is in front of what, and they cannot cover both. So close up the craft gets a small
+part of those steps for itself, in front of everything else.
 
 ### `scene/eclipseShade.tsx`: the shadow on the globe
 
@@ -322,6 +385,11 @@ A second, small 3D view that shows two bodies at one scale. Its camera has no pe
   surface maps the 3D spheres use.
 - `FactsPanel` shows the figures and facts for the selected body, with buttons for
   the one before and after it.
+- `CraftPanel` shows a spacecraft: its timeline, how far away it is and how long its radio signal
+  needs. Each moment of the timeline is a button that sets the date and goes there.
+  `SmallWorldPanel` shows an asteroid.
+- `Modes` has the buttons for the asteroids, the spacecraft and true scale. Only one group is shown at a time, so that the
+  view stays readable.
 - `EclipsesDialog` lists the next eclipses, and `EclipsePanel` takes the place of the facts
   while one plays. `EclipseView` draws what you would see in the sky, in real proportions.
 - `CompareDialog` puts two bodies side by side.
@@ -348,6 +416,7 @@ components are the same in both.
 - `npm test` takes about a second. It compares the astronomy with published figures, and checks
   the clock, the names and the camera. One test goes through 30 years to see that Saturn's rings
   are never edge-on.
+- The paths of the spacecraft are checked against NASA's published distances and dates.
 - `npm run test:browser` clicks through the finished site, in a computer and a phone size. It
   checks that no names overlap, that nothing is drawn while paused, and that the page
   reports no errors.
@@ -424,6 +493,20 @@ They follow the picture, and the picture is not to scale. See `eclipseShade.tsx`
 The Moon's orbit is tilted by 5 degrees. That sounds small, but at the Moon's distance it is
 more than 30,000 km up or down, and the Earth is only 12,756 km wide.
 
+**Is this live data from NASA?**
+It is NASA JPL's data, but saved. JPL does not allow a website to call its service from the page, and the
+paths change so rarely that nothing is lost. For the future, they are JPL's plan.
+
+**How do you know the paths are right?**
+The tests compare them with what NASA published separately: how closely Voyager 2 passed Neptune, how fast Parker is
+at the Sun, and the day that Voyager 1 was one light-day away.
+
+**How can 2,000 asteroids move without slowing it down?**
+The graphics card works out their places, all at the same time. The page sends it one number per frame.
+
+**Why does Cassini not end up inside Saturn on the map?**
+Planets are drawn far too large there, so near a planet the craft is moved outwards. In true scale nothing is moved.
+
 **Why are the moons of Mars missing?**
 They are 22 and 12 km wide. In true proportion to Mars they would be smaller than a pixel.
 
@@ -434,4 +517,7 @@ They are 22 and 12 km wide. In true proportion to Mars they would be smaller tha
 - Only the Earth and the Moon cast shadows on each other. Jupiter's moons have eclipses too, but
   not here.
 - The red of an eclipsed Moon is much brighter here than in reality.
+- On the map, spacecraft all have the same size, and are far too large.
+- The shapes of the spacecraft are sketches. So are the dents of Psyche, Eros, Bennu and Apophis.
+- While OSIRIS-REx is at Bennu, it stands still beside it. The real one flew around it.
 - Large parts of some moon maps are painted guesses, because no spacecraft has photographed them well.

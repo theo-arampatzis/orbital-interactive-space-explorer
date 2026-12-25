@@ -2,7 +2,7 @@ import { Line } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useState } from 'react'
 import { Vector3 } from 'three'
-import type { Planet } from '../data/bodies'
+import type { OrbitElements, PlaceId } from '../data/bodies'
 import { clock } from '../lib/clock'
 import { orbitOutline, orbitOutlineFrom } from '../lib/orbit'
 import { compress, isTrueScale } from '../lib/scale'
@@ -13,25 +13,32 @@ const REDRAW_DAYS = 3650
 /** At true scale the line is finest at the planet, so it is drawn again this often per orbit. */
 const REDRAWS_PER_ORBIT = 300
 
-function outline(planet: Planet, days: number) {
+interface Props {
+  body: { id: PlaceId; color: string; orbitalPeriodDays: number }
+  orbitOn: (days: number) => OrbitElements
+  hidden?: boolean
+}
+
+function outline(orbit: OrbitElements, days: number) {
   if (!isTrueScale()) {
-    return { origin: new Vector3(), points: orbitOutline(planet.orbit, days, 256).map(compress) }
+    return { origin: new Vector3(), points: orbitOutline(orbit, days, 256).map(compress) }
   }
-  const { origin, points } = orbitOutlineFrom(planet.orbit, days, 160)
+  const { origin, points } = orbitOutlineFrom(orbit, days, 160)
   // At true scale `compress` only turns au into km.
   return { origin: compress(origin), points: points.map(compress) }
 }
 
-/** The oval a planet follows. The Sun is not at its middle, but a little to one side. */
-export function OrbitPath({ planet }: { planet: Planet }) {
-  const selected = useOrbital((state) => state.selectedId === planet.id)
-  const hidden = useOrbital((state) => state.eclipse !== null && planet.id !== 'earth')
+/** The oval that a planet or asteroid follows. The Sun is not at its middle, but a little to one side. */
+export function OrbitPath({ body, orbitOn, hidden = false }: Props) {
+  const selected = useOrbital((state) => state.selectedId === body.id)
   const [drawnFor, setDrawnFor] = useState(clock.days)
-  const { origin, points } = useMemo(() => outline(planet, drawnFor), [planet, drawnFor])
-  const redrawDays = isTrueScale() ? planet.orbitalPeriodDays / REDRAWS_PER_ORBIT : REDRAW_DAYS
+  const orbit = orbitOn(drawnFor)
+  const { origin, points } = useMemo(() => outline(orbit, drawnFor), [orbit, drawnFor])
+  const redrawDays = isTrueScale() ? body.orbitalPeriodDays / REDRAWS_PER_ORBIT : REDRAW_DAYS
 
   useFrame(() => {
-    if (Math.abs(clock.days - drawnFor) > redrawDays) setDrawnFor(clock.days)
+    // An asteroid can also change to another oval, on a day of its own.
+    if (Math.abs(clock.days - drawnFor) > redrawDays || orbitOn(clock.days) !== orbit) setDrawnFor(clock.days)
   })
 
   return (
@@ -39,7 +46,7 @@ export function OrbitPath({ planet }: { planet: Planet }) {
       points={points}
       position={origin}
       visible={!hidden}
-      color={planet.color}
+      color={body.color}
       lineWidth={selected ? 1.6 : 1}
       transparent
       opacity={selected ? 0.9 : 0.38}

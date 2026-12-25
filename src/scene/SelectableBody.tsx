@@ -2,14 +2,14 @@ import { Billboard, Line, useCursor } from '@react-three/drei'
 import type { ThreeEvent } from '@react-three/fiber'
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { Group } from 'three'
-import type { BodyId } from '../data/bodies'
+import type { PlaceId } from '../data/bodies'
 import { useOrbital } from '../store'
 import { bodiesOnScreen } from './bodiesOnScreen'
 import { circlePoints } from './circle'
 import { RING_SIZE } from './OnScreen'
 
 interface Props {
-  id: BodyId
+  id: PlaceId
   color: string
   radius: number
   /** Radius the selection ring and name must clear, such as Saturn's rings. */

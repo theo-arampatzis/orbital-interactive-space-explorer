@@ -19,22 +19,28 @@ export function Help() {
             also how long that takes to watch.
           </p>
           <p>
+            <b>Asteroids</b> and <b>Spacecraft</b> add more places to the list and to the view. A
+            spacecraft has a timeline: pick a moment to go there, or play the whole mission.
+          </p>
+          <p>
             In the normal view, sizes and distances are compressed to fit, and far planets are drawn
             larger so that you can find them. The figures are the real ones. Planets and moons are where they
-            really are on the date, to within a few degrees. At high speeds spins and fast moons are
+            really are on the date, to within a few degrees. Spacecraft are drawn far too large, and clear of the planets they pass. Their paths after today are plans. At high speeds spins and fast moons are
             slowed down so you can see them. Eclipse shadows are worked out from real sizes and
             distances, not from this view.
           </p>
           {/* The CC BY licence of some maps asks for credit wherever they are shown. */}
           <p>
             Maps: NASA, JPL, USGS, NASA’s Scientific Visualization Studio, Lunar and Planetary
-            Institute, Space Science Institute, Solar System Scope, Shady Tex, NestaEric (some{' '}
+            Institute, Space Science Institute, UCLA, MPS, DLR, IDA, Johns Hopkins APL, Southwest
+            Research Institute, Solar System Scope, Shady Tex, NestaEric (some{' '}
             <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). All were resized,
             and some were recoloured, combined or filled in where no spacecraft has looked. See the{' '}
             <a href={`${REPOSITORY}/blob/main/src/assets/textures/CREDITS.md`}>full map credits</a>.
           </p>
           <p>
-            Figures: NASA and JPL.{' '}
+            Figures: NASA and JPL. Paths of spacecraft and orbits of asteroids: NASA/JPL-Caltech,
+            Horizons and the Small-Body Database. They do not endorse this project.{' '}
             {/* The build makes this file. See vite.config.ts. */}
             <a href="./licences.txt">Font and code licences</a>
           </p>

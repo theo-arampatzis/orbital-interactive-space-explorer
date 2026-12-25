@@ -5,8 +5,9 @@ export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
-  // Test machines have no graphics card. 3D works there, but slowly.
-  timeout: 60_000,
+  // Test machines have no graphics card. 3D works there, but slowly: the trip at the speed of
+  // light alone takes 40 to 60 seconds.
+  timeout: 120_000,
   expect: { timeout: 15_000 },
   workers: 2,
   reporter: 'list',
