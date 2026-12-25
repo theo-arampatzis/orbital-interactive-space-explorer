@@ -118,6 +118,8 @@ leaves for milestone 4.
 - `FactsPanel` shows the figures and facts for the selected body, with buttons for
   the one before and after it.
 - `Help` holds the controls and the credits. It starts folded away on a phone.
+  Its licences link works only in the built site (`npm run build`, then
+  `npm run preview`), because the build collects the texts into `licences.txt`.
 - `ErrorBoundary` shows a helpful message if the browser cannot do 3D, in place of
   a blank page.
 

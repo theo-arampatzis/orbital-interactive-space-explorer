@@ -1,5 +1,8 @@
 const HAS_ROOM = window.matchMedia('(min-width: 821px) and (min-height: 501px)').matches
 
+const MAP_CREDITS =
+  'https://github.com/theo-arampatzis/orbital-interactive-space-explorer/blob/main/src/assets/textures/CREDITS.md'
+
 /** Controls and credits. Open at first where there is room, folded away on a phone. */
 export function Help() {
   return (
@@ -13,9 +16,14 @@ export function Help() {
         <p>Sizes and distances are compressed to fit the view. The figures are the real ones.</p>
         {/* The CC BY licence of some maps asks for credit wherever they are shown. */}
         <p>
-          Maps: NASA, USGS, Solar System Scope, Shady Tex, NestaEric (
-          <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, resized). Figures:
-          NASA and JPL.
+          Maps: NASA, USGS, Solar System Scope, Shady Tex, NestaEric (some{' '}
+          <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). All were resized,
+          and some were recoloured or combined. See the <a href={MAP_CREDITS}>full map credits</a>.
+        </p>
+        <p>
+          Figures: NASA and JPL.{' '}
+          {/* The build makes this file. See vite.config.ts. */}
+          <a href="./licences.txt">Font and code licences</a>
         </p>
       </div>
     </details>
