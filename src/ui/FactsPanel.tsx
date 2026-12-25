@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { BODIES } from '../data/bodies'
-import { comparedToEarth, formatNumber, formatOrbit, formatRotation } from '../lib/format'
+import { comparedToEarth, formatNumber, formatOrbit, formatRange, formatRotation } from '../lib/format'
 import { useOrbital } from '../store'
 
 /** One figure, with an optional second line that helps to picture it. */
@@ -31,7 +31,7 @@ export function FactsPanel() {
   const body = BODIES[index]
   if (!body) return null
 
-  const planet = 'distanceAu' in body ? body : null
+  const planet = 'orbit' in body ? body : null
   const isEarth = body.id === 'earth'
   const previous = BODIES[index - 1]
   const next = BODIES[index + 1]
@@ -66,9 +66,12 @@ export function FactsPanel() {
           <>
             <Figure
               label="From the Sun"
-              note={isEarth ? undefined : comparedToEarth(planet.distanceAu, 'distanceAu')}
+              note={isEarth ? undefined : comparedToEarth(planet.distanceMillionKm, 'distanceMillionKm')}
             >
               {formatNumber(planet.distanceMillionKm)} million km
+            </Figure>
+            <Figure label="Closest to farthest" note="million km">
+              {formatRange(planet)}
             </Figure>
             <Figure label="One orbit">{formatOrbit(planet.orbitalPeriodDays)}</Figure>
           </>

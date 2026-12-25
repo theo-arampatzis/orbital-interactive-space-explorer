@@ -1,8 +1,9 @@
 import { useTexture } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import type { Group } from 'three'
 import type { Planet as PlanetData } from '../data/bodies'
+import { axisTilt } from '../lib/axis'
 import { clock } from '../lib/clock'
 import { planetPosition, sceneRadius } from '../lib/scale'
 import { FRAME_ORDER } from './frameOrder'
@@ -15,7 +16,7 @@ export function Planet({ planet }: { planet: PlanetData }) {
   const map = useTexture(planet.texture)
   const group = useRef<Group>(null)
   const radius = sceneRadius(planet.diameterKm)
-  const tilt = (planet.axialTiltDeg * Math.PI) / 180
+  const tilt = useMemo(() => axisTilt(planet.axis), [planet])
 
   // Ring sizes are kept in true proportion to their own planet.
   const ringScale = radius / (planet.diameterKm / 2)
@@ -39,8 +40,8 @@ export function Planet({ planet }: { planet: PlanetData }) {
         outerRadius={ring?.outer}
       >
         {/* The tilt is outside the spin, so the axis keeps its direction all year. */}
-        <group rotation-z={tilt}>
-          <Spin periodHours={planet.rotationPeriodHours}>
+        <group quaternion={tilt}>
+          <Spin axis={planet.axis}>
             <mesh>
               <sphereGeometry args={[radius, 64, 32]} />
               <meshStandardMaterial map={map} roughness={1} />

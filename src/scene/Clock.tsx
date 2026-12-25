@@ -7,7 +7,7 @@ import { FRAME_ORDER } from './frameOrder'
 export function Clock() {
   useFrame((_, delta) => {
     const { playing, daysPerSecond } = useOrbital.getState()
-    if (playing) advanceClock(delta, daysPerSecond)
+    advanceClock(delta, playing ? daysPerSecond : 0)
   }, FRAME_ORDER.clock)
 
   return null

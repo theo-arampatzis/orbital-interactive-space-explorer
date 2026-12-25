@@ -88,7 +88,8 @@ export function CameraRig() {
     if (!orbit) return
     const skipFlight =
       viewRequest === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const leaving = bodyPosition(followed.current.id, clock.days)
+    // Where that body was drawn last, because the date may have jumped since then.
+    const leaving = followed.current.position
     flight.current = {
       from: {
         bodyId: followed.current.id,
@@ -145,6 +146,7 @@ export function CameraRig() {
 
     // Both ends of the flight may be moving, so find them again in every frame.
     const fromBody = bodyPosition(from.bodyId, clock.days)
+    followed.current.position = fromBody
     const toBody = bodyPosition(to.bodyId, clock.days)
     const fromTarget = from.target.clone().add(fromBody)
     const toTarget = to.target.clone().add(toBody)

@@ -1,5 +1,6 @@
-import { MathUtils, Vector3 } from 'three'
+import { Vector3 } from 'three'
 import { PLANETS, type BodyId, type Planet } from '../data/bodies'
+import { orbitPosition } from './orbit'
 
 // At true scale the planets would be invisible specks: the Earth is about
 // 11,700 of its own diameters away from the Sun. So sizes and distances each get
@@ -18,15 +19,14 @@ export function sceneDistance(distanceAu: number): number {
   return 11 * distanceAu ** 0.42
 }
 
-/**
- * Where a planet is, a number of days after noon on 1 January 2000. It goes
- * around at its average speed, anticlockwise when seen from above (+Y).
- */
+/** Moves a real place in au to its place in the scene. The direction stays exact. */
+export function compress(position: Vector3): Vector3 {
+  return position.setLength(sceneDistance(position.length()))
+}
+
+/** Where a planet is in the scene, a number of days after noon on 1 January 2000. */
 export function planetPosition(planet: Planet, days: number, result = new Vector3()): Vector3 {
-  const degrees = planet.longitudeDeg + (planet.longitudeRateDegPerCentury * days) / 36_525
-  const angle = MathUtils.degToRad(degrees % 360)
-  const distance = sceneDistance(planet.distanceAu)
-  return result.set(Math.cos(angle) * distance, 0, -Math.sin(angle) * distance)
+  return compress(orbitPosition(planet.orbit, days, result))
 }
 
 /** Where any body is at that time. The Sun, and the whole system, stay at the centre. */

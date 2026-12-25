@@ -1,18 +1,26 @@
-import { PLANETS } from '../data/bodies'
+import { PLANETS, type Planet } from '../data/bodies'
 
 const EARTH = PLANETS.find((planet) => planet.id === 'earth')!
 
 const plain = new Intl.NumberFormat('en')
 const short = new Intl.NumberFormat('en', { maximumSignificantDigits: 3 })
+const distance = new Intl.NumberFormat('en', { maximumSignificantDigits: 4 })
 
 export const formatNumber = (value: number) => plain.format(value)
 
 /** For example "11.2 × Earth". Big round figures mean more next to a known one. */
 export function comparedToEarth(
   value: number,
-  figure: 'diameterKm' | 'massE24Kg' | 'distanceAu',
+  figure: 'diameterKm' | 'massE24Kg' | 'distanceMillionKm',
 ): string {
   return `${short.format(value / EARTH[figure])} × Earth`
+}
+
+/** The closest and farthest a planet gets, for example "147.1 to 152.1". */
+export function formatRange(planet: Planet): string {
+  const stretch = planet.orbit.eccentricity[0]
+  const ends = [1 - stretch, 1 + stretch].map((part) => planet.distanceMillionKm * part)
+  return ends.map((km) => distance.format(km)).join(' to ')
 }
 
 /** Long orbits in years, short ones in days. */
