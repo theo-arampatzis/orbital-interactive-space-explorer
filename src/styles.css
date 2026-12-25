@@ -1,0 +1,162 @@
+:root {
+  color-scheme: dark;
+  --space: #05070a;
+  --panel: rgb(10 14 19 / 0.86);
+  --line: #2a333d;
+  --text: #e4e9ee;
+  --muted: #9ba8b5;
+  --edge: clamp(16px, 2.4vw, 28px);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  background: var(--space);
+  color: var(--text);
+  /* B612 was drawn for aircraft cockpit displays, so it stays clear at small sizes. */
+  font: 14px/1.5 'B612', system-ui, sans-serif;
+}
+
+main {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* The interface floats over the 3D view. Gaps in it let the mouse through. */
+header,
+.readout,
+footer {
+  position: absolute;
+  z-index: 20;
+  pointer-events: none;
+}
+
+header {
+  top: var(--edge);
+  left: var(--edge);
+}
+
+h1 {
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+header button {
+  margin-top: 12px;
+  padding: 7px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+header button:hover {
+  border-color: var(--muted);
+}
+
+/* The label is moved up from this box, which would otherwise sit unseen over the
+   planet and swallow its clicks. The button itself still takes them. */
+.body-label-anchor {
+  pointer-events: none;
+}
+
+.body-label {
+  transform: translate(-50%, -100%);
+  padding: 4px 6px;
+  background: none;
+  border: 0;
+  border-radius: 3px;
+  color: #c3ccd5;
+  font-size: 13px;
+  line-height: 1.2;
+  text-shadow: 0 0 4px var(--space), 0 0 10px var(--space);
+}
+
+.body-label:hover,
+.body-label[data-active='true'] {
+  color: #fff;
+}
+
+.readout {
+  top: var(--edge);
+  right: var(--edge);
+  width: 310px;
+  padding: 16px 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+h2 {
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.readout p,
+dt,
+footer {
+  color: var(--muted);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+dd {
+  font-family: 'B612 Mono', ui-monospace, monospace;
+  font-size: 13px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+footer {
+  right: var(--edge);
+  bottom: var(--edge);
+  left: var(--edge);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 32px;
+  font-size: 13px;
+}
+
+.error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  max-width: 44ch;
+  margin: auto;
+  padding: var(--edge);
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .readout {
+    top: auto;
+    right: var(--edge);
+    bottom: calc(var(--edge) + 96px);
+    left: var(--edge);
+    width: auto;
+  }
+}
