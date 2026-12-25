@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
   --space: #05070a;
-  --panel: rgb(10 14 19 / 0.86);
+  --panel: rgb(10 14 19 / 0.92);
   --line: #2a333d;
   --text: #e4e9ee;
   --muted: #9ba8b5;
@@ -27,22 +27,42 @@ main {
 }
 
 /* The interface floats over the 3D view. Gaps in it let the mouse through. */
-header,
-.readout,
-footer {
+.overlay {
   position: absolute;
+  inset: 0;
   z-index: 20;
+  display: grid;
+  grid-template:
+    'title clear facts' auto
+    'bodies clear facts' minmax(0, 1fr)
+    'help help help' auto / 184px minmax(0, 1fr) auto;
+  gap: 12px 20px;
+  padding: var(--edge);
   pointer-events: none;
 }
 
-header {
-  top: var(--edge);
-  left: var(--edge);
+#clear-area {
+  grid-area: clear;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
 }
 
 h1 {
+  grid-area: title;
   font-size: 22px;
   line-height: 1.2;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
 }
 
 button {
@@ -57,16 +77,64 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
-header button {
-  margin-top: 12px;
+.outlined {
   padding: 7px 12px;
-  background: var(--panel);
+  background: none;
   border: 1px solid var(--line);
   border-radius: 3px;
 }
 
-header button:hover {
+.outlined:hover {
   border-color: var(--muted);
+}
+
+.bodies {
+  grid-area: bodies;
+  align-self: start;
+  max-height: 100%;
+  padding: 6px;
+}
+
+.bodies button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  background: none;
+  border: 0;
+  border-radius: 2px;
+  color: #c3ccd5;
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* Inside a scrolling panel, an outline further out would be cut off. */
+.panel button:focus-visible {
+  outline-offset: -2px;
+}
+
+.bodies button:hover,
+.bodies button[aria-current] {
+  color: #fff;
+}
+
+.bodies button:hover {
+  background: rgb(255 255 255 / 0.05);
+}
+
+.bodies button[aria-current] {
+  background: var(--line);
+}
+
+.thumb {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-position: center;
+  background-size: auto 100%;
 }
 
 /* The label is moved up from this box, which would otherwise sit unseen over the
@@ -92,14 +160,19 @@ header button:hover {
   color: #fff;
 }
 
-.readout {
-  top: var(--edge);
-  right: var(--edge);
-  width: 310px;
+.facts {
+  grid-area: facts;
+  align-self: start;
+  width: 330px;
+  max-height: 100%;
   padding: 16px 18px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 3px;
+}
+
+.facts-title {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
 }
 
 h2 {
@@ -107,40 +180,85 @@ h2 {
   line-height: 1.2;
 }
 
-.readout p,
+h3 {
+  margin-top: 16px;
+  font-size: 14px;
+}
+
+.facts-title p,
 dt,
-footer {
+small,
+.help {
   color: var(--muted);
 }
 
 dl {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 6px 16px;
+  gap: 8px;
   margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
+  padding-block: 14px;
+  border-block: 1px solid var(--line);
+}
+
+dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 dd {
-  font-family: 'B612 Mono', ui-monospace, monospace;
-  font-size: 13px;
   text-align: right;
   white-space: nowrap;
 }
 
-footer {
-  right: var(--edge);
-  bottom: var(--edge);
-  left: var(--edge);
+sup {
+  font-size: 10px;
+  line-height: 0;
+}
+
+small {
+  display: block;
+  font-size: 12px;
+}
+
+.facts li {
+  margin-top: 8px;
+}
+
+.facts-steps {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 32px;
+  margin-top: 16px;
+}
+
+.facts-steps .next {
+  margin-left: auto;
+}
+
+.help {
+  grid-area: help;
   font-size: 13px;
 }
 
-footer a {
+.help summary {
+  width: fit-content;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.help summary:focus-visible,
+.help a:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.help > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
+  margin-top: 4px;
+}
+
+.help a {
   color: inherit;
   pointer-events: auto;
 }
@@ -156,12 +274,79 @@ footer a {
   text-align: center;
 }
 
-@media (max-width: 600px) {
-  .readout {
-    top: auto;
-    right: var(--edge);
-    bottom: calc(var(--edge) + 136px);
-    left: var(--edge);
+/* Phones and upright tablets: the list becomes a row along the bottom, within
+   reach of a thumb, and the facts open just above it. */
+@media (max-width: 820px) {
+  .overlay {
+    grid-template:
+      'title help' auto
+      'clear clear' minmax(0, 1fr)
+      'facts facts' auto
+      'bodies bodies' auto / minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .bodies {
+    padding: 4px;
+  }
+
+  .bodies ul {
+    display: flex;
+  }
+
+  .bodies button {
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+
+  .outlined {
+    min-height: 44px;
+    padding-inline: 16px;
+  }
+
+  .facts {
     width: auto;
+    max-height: 46dvh;
+    padding: 12px 14px;
+  }
+
+  dl {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px 16px;
+    margin-top: 10px;
+    padding-block: 12px;
+  }
+
+  dl > div {
+    display: block;
+  }
+
+  dd {
+    text-align: left;
+  }
+
+  .help {
+    position: relative;
+  }
+
+  .help summary {
+    margin-left: auto;
+    padding-block: 10px;
+    margin-block: -8px;
+  }
+
+  .help > div {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 1;
+    width: min(320px, calc(100vw - 24px));
+    margin-top: 8px;
+    padding: 14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    pointer-events: auto;
   }
 }

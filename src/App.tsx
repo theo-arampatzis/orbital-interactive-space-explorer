@@ -1,8 +1,11 @@
 import { useEffect } from 'react'
+import { CLEAR_AREA_ID } from './lib/clearArea'
 import { SpaceScene } from './scene/SpaceScene'
 import { useOrbital } from './store'
+import { BodyList } from './ui/BodyList'
 import { ErrorBoundary } from './ui/ErrorBoundary'
-import { SelectionReadout } from './ui/SelectionReadout'
+import { FactsPanel } from './ui/FactsPanel'
+import { Help } from './ui/Help'
 
 export function App() {
   const select = useOrbital((state) => state.select)
@@ -21,24 +24,14 @@ export function App() {
         <SpaceScene />
       </ErrorBoundary>
 
-      <header>
+      <div className="overlay">
         <h1>Orbital</h1>
-        <button type="button" onClick={() => select(null)}>
-          Whole system
-        </button>
-      </header>
-
-      <SelectionReadout />
-
-      <footer>
-        <p>Drag to rotate, scroll or pinch to zoom, right-drag to pan. Select a name or a planet to visit it.</p>
-        <p>Sizes and distances are compressed to fit the view.</p>
-        {/* The CC BY licence of some maps asks for credit wherever they are shown. */}
-        <p>
-          Maps: NASA, USGS, Solar System Scope, Shady Tex, NestaEric (
-          <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, resized)
-        </p>
-      </footer>
+        <BodyList />
+        {/* Empty on purpose: the camera centres on this space. See lib/clearArea.ts. */}
+        <div id={CLEAR_AREA_ID} />
+        <FactsPanel />
+        <Help />
+      </div>
     </main>
   )
 }

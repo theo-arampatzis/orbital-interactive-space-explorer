@@ -4,9 +4,9 @@ An interactive 3D view of the Sun and its eight planets, in the style of a
 scientific instrument. Built with React, TypeScript, Three.js (through React
 Three Fiber), Zustand and Vite.
 
-**Status: milestone 1 of 6, The Solar System.** You can rotate, zoom and pan the
-camera, and select the Sun or any planet to fly to it and read its key figures.
-The planets do not move yet. That is milestone 3.
+**Status: milestone 2 of 6, Exploration UI.** Pick the Sun or any planet from the
+list, or in the 3D view, to fly to it and read its figures and a few facts. The
+layout adapts to phones. The planets do not move yet. That is milestone 3.
 
 ## Run it on your computer
 
@@ -30,8 +30,9 @@ The planets do not move yet. That is milestone 3.
 | Rotate | Drag | One finger |
 | Zoom | Scroll | Pinch |
 | Pan | Right-drag | Two fingers |
-| Visit a body | Click it or its name | Tap it or its name |
-| Return to the whole system | **Whole system** button or Esc | **Whole system** button |
+| Visit a body | Click it, its name, or its entry in the list | Tap it, its name, or its entry in the list |
+| Go to the next or previous body | Buttons under the facts | Buttons under the facts |
+| Return to the whole system | **Whole system** in the list, **Close**, or Esc | **Whole system** in the list, or **Close** |
 
 ## Two scales instead of one
 
@@ -48,6 +49,9 @@ proportions. The figures in the panel are the real ones.
 ## Sources
 
 - Planet figures: [NASA Planetary Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/)
+- Known moons, read in December 2026: [NASA JPL](https://ssd.jpl.nasa.gov/sats/discovery.html).
+  New ones are still being found, so these numbers go out of date.
+- Facts: NASA's page for each body, such as [Mars](https://science.nasa.gov/mars/facts/)
 - Positions, for 1 January 2000: [NASA JPL](https://ssd.jpl.nasa.gov/planets/approx_pos.html)
 - Surface maps: NASA, USGS, Solar System Scope, Shady Tex and NestaEric, some under
   CC BY 4.0. See the [full credits](src/assets/textures/CREDITS.md).

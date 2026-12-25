@@ -61,6 +61,9 @@ export function SelectableBody({ id, name, color, radius, outerRadius = radius, 
           className="body-label"
           data-active={hovered || selected}
           aria-pressed={selected}
+          // The list of bodies has the same buttons in a sensible order, so
+          // the Tab key visits those and skips these.
+          tabIndex={-1}
           onClick={() => select(id)}
         >
           {name}
