@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
+import type { Plugin } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 const LICENCES_FILE = 'licences.txt'
 
@@ -33,4 +34,6 @@ export default defineConfig({
   // The open licences ask for their text to travel with the code and the font.
   // Help links to this file, which exists only in the built site.
   build: { license: { fileName: LICENCES_FILE } },
+  // The tests in e2e/ need a real browser and are run by Playwright.
+  test: { include: ['src/**/*.test.ts'] },
 })

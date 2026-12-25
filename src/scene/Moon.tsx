@@ -18,6 +18,7 @@ const turn = new Matrix4()
 const x = new Vector3()
 const y = new Vector3()
 const z = new Vector3()
+const up = new Vector3()
 
 /**
  * A moon and the line it follows. It sits inside its planet's group, so it is carried around
@@ -28,9 +29,11 @@ export function Moon({ moon }: { moon: MoonData }) {
   const place = useRef<Group>(null)
   const body = useRef<Group>(null)
   const orbit = useRef<Group>(null)
-  // Names and orbit lines only close up. From afar they would cover the planet.
+  // Orbit lines only close up. From afar they would cover the planet.
   const near = useOrbital((state) => planetIdOf(state.selectedId) === moon.planetId)
   const selected = useOrbital((state) => state.selectedId === moon.id)
+  // See Planet.tsx.
+  const hidden = useOrbital((state) => state.eclipse !== null && moon.id !== 'moon')
   const radius = bodyRadius(moon)
 
   useFrame(() => {
@@ -38,20 +41,22 @@ export function Moon({ moon }: { moon: MoonData }) {
     const days = moonDays(moon.planetId)
     moonOffset(moon, days, place.current.position)
 
+    moonOrbitUp(moon, days, up)
+
     // The moon turns once per orbit, so the middle of its map always faces the planet.
     x.copy(place.current.position).normalize().negate()
-    z.crossVectors(x, moonOrbitUp(moon, days)).normalize()
+    z.crossVectors(x, up).normalize()
     y.crossVectors(z, x)
     body.current.quaternion.setFromRotationMatrix(turn.makeBasis(x, y, z))
 
     // Lay the circle, which is drawn facing +z, square to the direction of the orbit.
-    orbit.current?.lookAt(orbit.current.getWorldPosition(z).add(moonOrbitUp(moon, days)))
+    orbit.current?.lookAt(orbit.current.getWorldPosition(z).add(up))
   }, FRAME_ORDER.bodies)
 
   return (
     <>
       <group ref={place}>
-        <SelectableBody id={moon.id} name={moon.name} color={moon.color} radius={radius} labelled={near}>
+        <SelectableBody id={moon.id} color={moon.color} radius={radius} hidden={hidden}>
           <group ref={body}>
             <mesh>
               <sphereGeometry args={[radius, 48, 24]} />

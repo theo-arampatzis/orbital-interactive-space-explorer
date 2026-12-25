@@ -107,35 +107,44 @@ const DISTANCE: Wave[] = [
 const AVERAGE_DISTANCE_KM = 385_000.56
 
 /**
+ * Adds up waves. `cosine` picks the shape. The Moon's place is needed in every frame, so this
+ * is a plain loop, which leaves nothing behind for the browser to clean up.
+ */
+function sum(waves: Wave[], cosine: boolean, d: number, m: number, n: number, f: number): number {
+  let total = 0
+  for (let i = 0; i < waves.length; i++) {
+    const wave = waves[i]
+    const angle = wave[0] * d + wave[1] * m + wave[2] * n + wave[3] * f
+    total += wave[4] * (cosine ? Math.cos(angle) : Math.sin(angle))
+  }
+  return total
+}
+
+/** An angle that grows steadily, `t` centuries after noon on 1 January 2000. In radians. */
+const steadyAngle = (start: number, perCentury: number, t: number) =>
+  MathUtils.degToRad((start + perCentury * t) % 360)
+
+/**
  * From the Earth's middle to the Moon's, in km and in scene directions. `days` is counted
  * in steady time, see `steadyDays` in lib/clock.ts.
  */
 export function moonVector(days: number, result = new Vector3()): Vector3 {
   const t = days / 36_525
-  const angle = (start: number, perCentury: number) =>
-    MathUtils.degToRad((start + perCentury * t) % 360)
-
   /** The Moon's average place, and how far that is from the Sun's average place. */
-  const average = angle(218.3164477, 481_267.88123421)
-  const d = angle(297.8501921, 445_267.1114034)
+  const average = steadyAngle(218.3164477, 481_267.88123421, t)
+  const d = steadyAngle(297.8501921, 445_267.1114034, t)
   /** How far the Earth, and then the Moon, is past the closest point of its orbit. */
-  const m = angle(357.5291092, 35_999.0502909)
-  const n = angle(134.9633964, 477_198.8675055)
+  const m = steadyAngle(357.5291092, 35_999.0502909, t)
+  const n = steadyAngle(134.9633964, 477_198.8675055, t)
   /** How far the Moon is past the place where it crosses the Earth's orbit going up. */
-  const f = angle(93.272095, 483_202.0175233)
-
-  const sum = (waves: Wave[], shape: (angle: number) => number) =>
-    waves.reduce(
-      (total, [kd, km, kn, kf, size]) => total + size * shape(kd * d + km * m + kn * n + kf * f),
-      0,
-    )
+  const f = steadyAngle(93.272095, 483_202.0175233, t)
 
   // The book measures from the direction of the spring equinox, which slowly turns. The rest
   // of the app measures from where that was on 1 January 2000, so take the turn off again.
-  const turned = angle(0, 1.396971)
-  const longitude = average + MathUtils.degToRad(sum(LONGITUDE, Math.sin) / 1e6) - turned
-  const latitude = MathUtils.degToRad(sum(LATITUDE, Math.sin) / 1e6)
-  const distance = AVERAGE_DISTANCE_KM + sum(DISTANCE, Math.cos) / 1000
+  const turned = steadyAngle(0, 1.396971, t)
+  const longitude = average + MathUtils.degToRad(sum(LONGITUDE, false, d, m, n, f) / 1e6) - turned
+  const latitude = MathUtils.degToRad(sum(LATITUDE, false, d, m, n, f) / 1e6)
+  const distance = AVERAGE_DISTANCE_KM + sum(DISTANCE, true, d, m, n, f) / 1000
 
   return toScene(
     distance * Math.cos(latitude) * Math.cos(longitude),
@@ -146,12 +155,13 @@ export function moonVector(days: number, result = new Vector3()): Vector3 {
 }
 
 /** The upright of the Moon's orbit. It swings round once in 18.6 years. */
-export function moonOrbitPole(days: number): Vector3 {
+export function moonOrbitPole(days: number, result = new Vector3()): Vector3 {
   const node = MathUtils.degToRad((125.04 - (1934.136 * days) / 36_525) % 360)
   const tilt = MathUtils.degToRad(5.145)
   return toScene(
     Math.sin(tilt) * Math.sin(node),
     -Math.sin(tilt) * Math.cos(node),
     Math.cos(tilt),
+    result,
   )
 }

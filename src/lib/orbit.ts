@@ -28,26 +28,41 @@ export function solveKepler(meanAnomaly: number, eccentricity: number): number {
   return angle
 }
 
-/** The orbit's numbers for one date, with angles in radians. */
+const valueAt = (drifting: Drifting, centuries: number) => drifting[0] + drifting[1] * centuries
+const angleAt = (drifting: Drifting, centuries: number) =>
+  MathUtils.degToRad(valueAt(drifting, centuries) % 360)
+
+/**
+ * The numbers `elementsAt` worked out last. Every planet needs them in every frame, so they go
+ * into this one object again and again. New objects would soon have to be cleaned up by the
+ * browser, and that can make the picture stutter.
+ */
+const elements = {
+  size: 0,
+  eccentricity: 0,
+  inclination: 0,
+  node: 0,
+  /** From the node to the closest point, measured along the orbit. */
+  perihelionFromNode: 0,
+  meanAnomaly: 0,
+}
+
+/** The orbit's numbers for one date, with angles in radians. Use them before the next call. */
 function elementsAt(orbit: OrbitElements, days: number) {
   const centuries = days / DAYS_PER_CENTURY
-  const at = ([value, perCentury]: Drifting) => value + perCentury * centuries
-  const angle = (drifting: Drifting) => MathUtils.degToRad(at(drifting) % 360)
-  const perihelion = angle(orbit.perihelionLongitudeDeg)
-  return {
-    size: at(orbit.semiMajorAxisAu),
-    eccentricity: at(orbit.eccentricity),
-    inclination: angle(orbit.inclinationDeg),
-    node: angle(orbit.nodeLongitudeDeg),
-    /** From the node to the closest point, measured along the orbit. */
-    perihelionFromNode: perihelion - angle(orbit.nodeLongitudeDeg),
-    meanAnomaly: angle(orbit.meanLongitudeDeg) - perihelion,
-  }
+  const perihelion = angleAt(orbit.perihelionLongitudeDeg, centuries)
+  elements.size = valueAt(orbit.semiMajorAxisAu, centuries)
+  elements.eccentricity = valueAt(orbit.eccentricity, centuries)
+  elements.inclination = angleAt(orbit.inclinationDeg, centuries)
+  elements.node = angleAt(orbit.nodeLongitudeDeg, centuries)
+  elements.perihelionFromNode = perihelion - elements.node
+  elements.meanAnomaly = angleAt(orbit.meanLongitudeDeg, centuries) - perihelion
+  return elements
 }
 
 /** The point of the oval at one angle, in au from the Sun and in scene directions. */
 function pointOnOrbit(
-  { size, eccentricity, inclination, node, perihelionFromNode }: ReturnType<typeof elementsAt>,
+  { size, eccentricity, inclination, node, perihelionFromNode }: typeof elements,
   angle: number,
   result: Vector3,
 ): Vector3 {
@@ -68,14 +83,13 @@ function pointOnOrbit(
 
 /** Where a planet really is, in au from the Sun, some days after noon on 1 January 2000. */
 export function orbitPosition(orbit: OrbitElements, days: number, result = new Vector3()): Vector3 {
-  const elements = elementsAt(orbit, days)
-  const angle = solveKepler(elements.meanAnomaly, elements.eccentricity)
-  return pointOnOrbit(elements, angle, result)
+  const { meanAnomaly, eccentricity } = elementsAt(orbit, days)
+  return pointOnOrbit(elements, solveKepler(meanAnomaly, eccentricity), result)
 }
 
 /** The whole oval as a closed line of points, in au. */
 export function orbitOutline(orbit: OrbitElements, days: number, segments: number): Vector3[] {
-  const elements = elementsAt(orbit, days)
+  elementsAt(orbit, days)
   return Array.from({ length: segments + 1 }, (_, i) =>
     pointOnOrbit(elements, (i / segments) * Math.PI * 2, new Vector3()),
   )

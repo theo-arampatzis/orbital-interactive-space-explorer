@@ -6,7 +6,7 @@ import { toScene } from './orbit'
 const SKY_TILT = MathUtils.degToRad(23.4392911)
 
 /** A sky position, given the way star maps do, to a direction in the scene. */
-export function skyDirection(raDeg: number, decDeg: number): Vector3 {
+export function skyDirection(raDeg: number, decDeg: number, result = new Vector3()): Vector3 {
   const ra = MathUtils.degToRad(raDeg)
   const dec = MathUtils.degToRad(decDeg)
   const x = Math.cos(dec) * Math.cos(ra)
@@ -17,6 +17,7 @@ export function skyDirection(raDeg: number, decDeg: number): Vector3 {
     x,
     y * Math.cos(SKY_TILT) + z * Math.sin(SKY_TILT),
     z * Math.cos(SKY_TILT) - y * Math.sin(SKY_TILT),
+    result,
   )
 }
 
@@ -29,6 +30,15 @@ export function axisTilt({ poleRaDeg, poleDecDeg }: Axis): Quaternion {
   const x = skyDirection(poleRaDeg + 90, 0)
   const z = new Vector3().crossVectors(x, y)
   return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, z))
+}
+
+const knownTilts = new WeakMap<Axis, Quaternion>()
+
+/** The same turn, worked out once for each axis, since it never changes. Do not alter it. */
+export function sharedAxisTilt(axis: Axis): Readonly<Quaternion> {
+  let tilt = knownTilts.get(axis)
+  if (!tilt) knownTilts.set(axis, (tilt = axisTilt(axis)))
+  return tilt
 }
 
 /** How far a body has turned around its axis, in radians. */

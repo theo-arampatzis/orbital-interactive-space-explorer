@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { clock } from '../lib/clock'
 import { nextEclipses, type Eclipse } from '../lib/eclipses'
-import { eclipseName, formatDay, formatPlace, formatTime } from '../lib/format'
+import { eclipseName, formatShortDay, formatPlace, formatTime } from '../lib/format'
 import { useOrbital } from '../store'
 import { Dialog } from './Dialog'
 
@@ -29,7 +29,7 @@ export function EclipsesDialog({ onClose }: { onClose: () => void }) {
               }}
             >
               <span>
-                {formatDay(eclipse.peak)}
+                {formatShortDay(eclipse.peak)}
                 <small>{formatTime(eclipse.peak)} UTC</small>
               </span>
               <span>

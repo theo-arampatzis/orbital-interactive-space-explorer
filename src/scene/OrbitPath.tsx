@@ -13,6 +13,7 @@ const REDRAW_DAYS = 3650
 /** The oval a planet follows. The Sun is not at its middle, but a little to one side. */
 export function OrbitPath({ planet }: { planet: Planet }) {
   const selected = useOrbital((state) => state.selectedId === planet.id)
+  const hidden = useOrbital((state) => state.eclipse !== null && planet.id !== 'earth')
   const [drawnFor, setDrawnFor] = useState(clock.days)
   const points = useMemo(
     () => orbitOutline(planet.orbit, drawnFor, 256).map(compress),
@@ -26,6 +27,7 @@ export function OrbitPath({ planet }: { planet: Planet }) {
   return (
     <Line
       points={points}
+      visible={!hidden}
       color={planet.color}
       lineWidth={selected ? 1.6 : 1}
       transparent

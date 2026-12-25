@@ -29,7 +29,9 @@ export function PlanetRing({ texture, inner, outer }: Props) {
 
   return (
     <mesh geometry={geometry} rotation-x={-Math.PI / 2}>
-      <meshBasicMaterial map={map} side={DoubleSide} transparent depthWrite={false} />
+      {/* A see-through, two-sided material is normally drawn twice, and prepared again each time.
+          A flat ring looks the same drawn once. */}
+      <meshBasicMaterial map={map} side={DoubleSide} transparent depthWrite={false} forceSinglePass />
     </mesh>
   )
 }

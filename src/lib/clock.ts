@@ -56,6 +56,15 @@ export function advanceClock(frameSeconds: number, daysPerSecond: number) {
 export function setClock(days: number) {
   clock.days = days
   for (const time of limitedTimes) time.days = days
+  for (const listener of jumpListeners) listener()
+}
+
+const jumpListeners = new Set<() => void>()
+
+/** Calls back after each jump. While paused, that is the only way the scene can notice one. */
+export function onClockJump(listener: () => void): () => void {
+  jumpListeners.add(listener)
+  return () => jumpListeners.delete(listener)
 }
 
 /** The simulated date as YYYY-MM-DD, the form a date field uses. */

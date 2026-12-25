@@ -6,6 +6,7 @@ import { BodyList } from './ui/BodyList'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { FactsPanel } from './ui/FactsPanel'
 import { Help } from './ui/Help'
+import { Loading } from './ui/Loading'
 import { TimeControls } from './ui/TimeControls'
 import { Tools } from './ui/Tools'
 
@@ -24,6 +25,7 @@ export function App() {
     <main>
       <ErrorBoundary>
         <SpaceScene />
+        <Loading />
       </ErrorBoundary>
 
       <div className="overlay">
