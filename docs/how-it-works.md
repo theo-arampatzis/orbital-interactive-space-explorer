@@ -34,11 +34,31 @@ can centre a planet there. See `lib/clearArea.ts` below.
 |---|---|
 | **Three.js** | Draws 3D in the browser, using the graphics card through WebGL. |
 | **React Three Fiber** | Lets us write Three.js objects as React components. `<mesh>` becomes a `THREE.Mesh`. |
-| **drei** | Ready-made helpers for it: camera controls, thick lines, labels, stars. |
+| **drei** | Ready-made helpers for it: camera controls, thick lines, loading pictures. |
 | **Zustand** | Holds the small amount of state that several parts share. |
 | **TypeScript** | Catches mistakes in the planet data and code before the page runs. |
-| **Vitest** | Runs the tests: `npm test`. |
+| **Vitest** | Runs the tests of the calculations: `npm test`. |
+| **Playwright** | Opens the finished site in a real browser and uses it: `npm run test:browser`. |
 | **Vite** | Runs the project while you work and packs it for publishing. |
+
+## What happens in one frame
+
+A screen shows about 60 pictures a second. For each one, `useFrame` runs our code in this order:
+
+1. `Clock` moves the time on.
+2. The planets and moons go to their places, and turn.
+3. The camera follows.
+4. `OnScreen` places the names.
+5. Three.js draws the picture.
+
+Two rules keep this fast. First, React is not involved. It is told about choices, such as a
+new selection, and never about movement. Second, the code makes as few new objects as it can. A new
+`Vector3` is cheap, but hundreds of them a second become rubbish that the browser has to clean
+up, and the picture can stop for a moment while it does. So functions such as
+`planetPosition` take a `result` to fill in, and use the same one every time.
+
+While time is paused, the picture would be the same each time, so no frames are drawn. See
+`Redraw.tsx`.
 
 ## The parts
 
@@ -139,6 +159,13 @@ a time of their own that runs no faster than you can follow. All spins slow down
 same factor, so Jupiter still spins faster than the Earth. When you pause or slow down, these
 times jump to the real one, so a still picture is right for its date.
 
+### `lib/labels.ts`: which names to show
+
+On a phone the inner planets are so close together that their names would cover each other. This
+goes through the names from the most important to the least. Each goes above its planet, or
+below if that is taken, or away if both are. A name needs a little extra space to come back,
+or it would flicker when two planets pass each other.
+
 ### `store.ts`: what is selected, and how time runs
 
 `playing` and `daysPerSecond` are set by the time bar. `eclipse` is the eclipse on show, if any. The selection is one value,
@@ -150,7 +177,26 @@ every component between.
 ### `scene/SpaceScene.tsx`: the stage
 
 Creates the 3D canvas and puts everything in it. `Suspense` waits for the
-surface maps to load before showing the bodies.
+surface maps to load before showing the bodies. Until then the page says that it is loading.
+
+### `scene/OnScreen.tsx`: names and smallest sizes
+
+Works out where each body is on the screen, in pixels. With that it does two things. It enlarges
+planets that would be too small to see. And it moves the names, after `lib/labels.ts` has
+chosen them. The names are ordinary HTML buttons, made by `ui/Labels.tsx`.
+
+### `scene/Redraw.tsx`: drawing only when needed
+
+While time is paused, React Three Fiber draws a frame only when asked. This component asks when
+the date jumps or the selection changes. The camera controls ask while you drag. The rest of
+the time the graphics card does nothing, which saves battery.
+
+### `scene/Starfield.tsx`, `SkyLight.tsx` and `Atmosphere.tsx`: the mood
+
+The stars are random dots, but always the same ones, with more of them along the real
+band of the Milky Way. `SkyLight` is a weak light from everywhere. It is stronger in the view of
+the whole system, where many planets show their night side. `Atmosphere` is a slightly larger
+ball around a planet. A small shader makes it glow at the edge, on the sunlit side only.
 
 ### `scene/Planet.tsx` and `Moon.tsx`: one component for each kind
 
@@ -196,13 +242,17 @@ that always faces the camera.
 
 ### `scene/SelectableBody.tsx`: clicking
 
-Wraps any body and adds clicking, the name label and the selection ring. Three.js
+Wraps any body and adds clicking and the selection ring. Three.js
 finds what was clicked by sending an invisible ray from the camera through the
 mouse pointer (*raycasting*). If the mouse moved more than 4 pixels it was a
-camera drag, so it does not count as a click. The labels are HTML buttons, but the
+camera drag, so it does not count as a click. The names can be clicked too, but the
 Tab key skips them, because the list offers the same choices in a better order.
 
-### `scene/CameraRig.tsx`: the camera
+### `scene/CameraRig.tsx` and `cameraView.ts`: the camera
+
+`cameraView.ts` picks the place to look from: on the daylight side, away from the planet when
+visiting a moon, and above the rings of Saturn. In some years they would otherwise be edge-on, as
+a thin line. `CameraRig.tsx` brings the camera there.
 
 `OrbitControls` handles rotating, zooming and panning. When a body is selected,
 this component flies the camera there over 1.8 seconds, starting and ending
@@ -241,7 +291,7 @@ A second, small 3D view that shows two bodies at one scale. Its camera has no pe
   Esc keys and the focus.
 - `TimeControls` is the time bar. The date is an ordinary date field, updated ten times
   a second. Choosing a date goes there and pauses.
-- `Help` holds the controls and the credits. It starts folded away on a phone.
+- `Help` holds the controls and the credits, folded away, and the link to the code.
   Its licences link works only in the built site (`npm run build`, then
   `npm run preview`), because the build collects the texts into `licences.txt`.
 - `ErrorBoundary` shows a helpful message if the browser cannot do 3D, in place of
@@ -255,7 +305,30 @@ or less, one *media query* rearranges the same areas: the list becomes a row to
 swipe at the bottom, near the thumb, and the facts open above it. The React
 components are the same in both.
 
+## The tests
+
+- `npm test` takes about a second. It compares the astronomy with published figures, and checks
+  the clock, the names and the camera. One test goes through 30 years to see that Saturn's rings
+  are never edge-on.
+- `npm run test:browser` clicks through the finished site, in a computer and a phone size. It
+  checks that no names overlap, that nothing is drawn while paused, and that the page
+  reports no errors.
+
+GitHub runs both for each pull request.
+
 ## Questions an interviewer might ask
+
+**How do you know it is fast?**
+I measured it. In the browser's own tools you can see how much memory each function uses. The
+view of the whole system used 43 KB per frame, and now uses 14 KB. One surprise was Saturn's ring:
+Three.js draws a see-through, two-sided surface twice, and prepared it again each time. One
+setting, `forceSinglePass`, ended that. Frames per second depend on the device, so check those on yours.
+
+**Why draw nothing while paused?**
+The picture would be the same. A phone would get warm for nothing.
+
+**Why are some names missing?**
+They would cover another name. Point at a planet, or zoom in, and its name appears.
 
 **Why does the flight use `useRef` and not `useState`?**
 The camera moves on every frame, around 60 times a second. Changing React state
