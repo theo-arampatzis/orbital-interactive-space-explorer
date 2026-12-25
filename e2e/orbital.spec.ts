@@ -168,9 +168,12 @@ test('travels at the speed of light at true scale', async ({ page }) => {
   const trip = page.getByRole('region', { name: 'Travelling' })
   await expect(trip).toContainText('Travelling to Mars')
   await expect(trip).toContainText('At the speed of light')
-  await expect(page.getByRole('heading', { name: 'Mars' })).toBeVisible({ timeout: 45_000 })
-  await expect(trip).toHaveCount(0)
-  // Already on the way in, the next trip can start from here.
+  await expect(trip).toHaveCount(0, { timeout: 45_000 })
+  // The camera slows down first, and the facts open when it has stopped.
+  const mars = page.locator('h2', { hasText: 'Mars' })
+  await expect(mars).toBeAttached()
+  expect(await mars.isVisible()).toBe(false)
+  await expect(mars).toBeVisible({ timeout: 45_000 })
   await expect(hint).toBeVisible()
 
   // Neptune is hours away. Arriving now still takes those hours on the clock.
@@ -180,7 +183,7 @@ test('travels at the speed of light at true scale', async ({ page }) => {
   await expect(trip).toContainText('Time stands still')
   await page.getByRole('button', { name: 'Play' }).click()
   await trip.getByRole('button', { name: 'Arrive now' }).click()
-  await expect(page.getByRole('heading', { name: 'Neptune' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Neptune' })).toBeVisible({ timeout: 45_000 })
 
   // Paused, it is as still as the map is.
   await page.getByRole('button', { name: 'Pause' }).click()

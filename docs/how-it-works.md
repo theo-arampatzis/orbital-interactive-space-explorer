@@ -352,8 +352,10 @@ in each frame.
 
 **The arrival is one movement.** At first the camera flew to its place, then the facts opened, and then it had
 to move again to make room for them. That looked bad. Now the trip ends while the planet is still small.
-The facts open there, and `CameraRig` does the rest in 4.5 seconds: it comes nearer, goes around to the
-daylight side and makes room for the facts, all at the same time. `comeToRest` lets it begin at exactly the
+From there `CameraRig` does the rest in 4.5 seconds: it comes nearer, goes around to the daylight side
+and leaves room for the facts, all at the same time. The facts open when it stands still. To know how much
+room they will take, `lib/clearArea.ts` puts them on the page for a moment, measures, and hides them
+again before anything is drawn. `comeToRest` lets it begin at exactly the
 speed that the trip had, so you cannot see where one ends and the other begins. The camera looks at the
 planet all the way, so the planet only grows. It also stops on the side it came from, if there is
 enough daylight there, to turn as little as possible.
