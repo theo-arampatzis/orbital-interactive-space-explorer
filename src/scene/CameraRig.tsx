@@ -12,8 +12,6 @@ import { FRAME_ORDER } from './frameOrder'
 import { ARRIVAL_SECONDS, comeToRest, zoomBetween } from './steering'
 
 const FLIGHT_SECONDS = 1.8
-/** After a trip, the picture slides to its place in this part of the arrival. */
-const SLIDE_PART = 0.3
 /** Someone who takes hold of the camera after this part of a flight has arrived all the same. */
 const ALMOST_THERE = 0.85
 /** After a pause in drawing the first frame would seem very long, and skip part of the flight. */
@@ -82,8 +80,7 @@ export function CameraRig() {
       lastScale.current !== trueScale ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     lastScale.current = trueScale
-    // Only the end of a trip counts as arrived before the flight.
-    const { arrived: afterTrip, selectedId } = useOrbital.getState()
+    const { arriving: afterTrip, selectedId } = useOrbital.getState()
     if (afterTrip) {
       // The trip kept up with this body, so go on from there.
       followed.current.id = selectedId
@@ -131,7 +128,8 @@ export function CameraRig() {
     const id = replay ? null : selectedId
     followed.current.id = id
     shownPosition(id, followed.current.position)
-    if (flight.current.progress > ALMOST_THERE) useOrbital.getState().setArrived()
+    // After a trip the facts are still waiting, also for someone who takes hold of the camera early.
+    if (flight.current.progress > ALMOST_THERE || flight.current.closing !== null) useOrbital.getState().setArrived()
     flight.current = null
   }
 
@@ -189,10 +187,7 @@ export function CameraRig() {
     const span = fromTarget.distanceTo(toTarget)
 
     const eased = MathUtils.smootherstep(progress, 0, 1)
-    // After a trip the facts open over the place where the goal is. It is still small, so move it
-    // out from behind them quickly.
-    const slid = closing === null ? eased : MathUtils.smootherstep(progress, 0, SLIDE_PART)
-    shift.current.lerpVectors(from.shift, to.shift, slid)
+    shift.current.lerpVectors(from.shift, to.shift, eased)
     shiftPicture(camera, size.width, size.height, shift.current)
 
     if (trueScale) {

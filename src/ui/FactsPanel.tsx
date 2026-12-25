@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { BODIES, moonsOf, type Moon, type Place, type Planet } from '../data/bodies'
 import { SMALL_WORLDS, findSmallWorld } from '../data/smallWorlds'
 import { SPACECRAFT, findCraft } from '../data/spacecraft'
+import { WAITING } from '../lib/clearArea'
 import { comparedToEarth, formatNumber, formatOrbit, formatRange, formatRotation } from '../lib/format'
 import { stillPreferred, useOrbital } from '../store'
 import { CraftPanel } from './CraftPanel'
@@ -17,6 +18,7 @@ export function FactsPanel() {
   const selectedId = useOrbital((state) => state.selectedId)
   const eclipse = useOrbital((state) => state.eclipse)
   const select = useOrbital((state) => state.select)
+  const arriving = useOrbital((state) => state.arriving)
   const panel = useRef<HTMLElement>(null)
 
   // A new body starts at the top, even if the last one was scrolled down.
@@ -35,7 +37,7 @@ export function FactsPanel() {
   const craft = findCraft(selectedId)
 
   return (
-    <section className="facts panel" ref={panel} aria-label="Facts">
+    <section className={`facts panel ${arriving ? WAITING : ''}`} ref={panel} aria-label="Facts">
       {craft ? (
         <CraftPanel craft={craft} />
       ) : world ? (

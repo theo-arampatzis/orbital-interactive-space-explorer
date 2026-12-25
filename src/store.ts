@@ -45,8 +45,10 @@ interface OrbitalState {
   trueScale: boolean
   /** Where a trip at the speed of light is going, if there is one. Nothing is selected then. */
   tripTo: PlaceId | null
-  /** True once the camera is at the selected body, or slows down in front of it after a trip. */
+  /** True once the camera has reached the selected body. */
   arrived: boolean
+  /** True while the camera slows down in front of it after a trip. The facts wait until that is done. */
+  arriving: boolean
   /** Goes up on every request, so choosing the same body again re-centres it. */
   viewRequest: number
   /** The body under the mouse pointer. */
@@ -65,7 +67,7 @@ interface OrbitalState {
   daysPerSecond: number
   /** Goes to a body, or to the view of everything. From body to body at true scale, that is a trip. */
   select: (id: PlaceId | null) => void
-  /** Ends a trip near its goal. The facts open, and the camera slows down beside them. */
+  /** Ends a trip near its goal. The camera slows down from there, and then the facts open. */
   arrive: () => void
   /** The camera calls this at the end of its flight. */
   setArrived: () => void
@@ -87,6 +89,7 @@ const lookAt = (id: PlaceId | null, { viewRequest }: OrbitalState) => ({
   tripTo: null,
   selectedId: id,
   arrived: false,
+  arriving: false,
   eclipse: null,
   replay: false,
   viewRequest: viewRequest + 1,
@@ -104,6 +107,7 @@ export const useOrbital = create<OrbitalState>()((set, get) => ({
   tripTo: null,
   trueScale: false,
   arrived: false,
+  arriving: false,
   viewRequest: 0,
   hoveredId: null,
   loaded: false,
@@ -118,17 +122,17 @@ export const useOrbital = create<OrbitalState>()((set, get) => ({
     set((state) => {
       // The view of everything is a map, and not a place to set off from. The same goes for the
       // way in from there, or a quick second choice would start hours away.
-      const inSpace = (state.selectedId !== null && state.arrived) || state.tripTo !== null
+      const inSpace = (state.selectedId !== null && state.arrived) || state.arriving || state.tripTo !== null
       const isTrip = state.trueScale && inSpace && id !== null && id !== state.selectedId
       const group = groupWith(id, state)
       if (!isTrip || stillPreferred) return { ...lookAt(id, state), group }
       // While time stands still, light does not move, so a trip starts time too.
-      return { tripTo: id, selectedId: null, playing: true, replay: false, group }
+      return { tripTo: id, selectedId: null, arriving: false, playing: true, replay: false, group }
     }),
-  setArrived: () => set({ arrived: true }),
+  setArrived: () => set({ arrived: true, arriving: false }),
   arrive: () => {
     const { tripTo } = get()
-    if (tripTo) set((state) => ({ ...lookAt(tripTo, state), arrived: true }))
+    if (tripTo) set((state) => ({ ...lookAt(tripTo, state), arriving: true }))
   },
   setScale: (trueScale) => {
     setTrueScale(trueScale)
@@ -147,6 +151,7 @@ export const useOrbital = create<OrbitalState>()((set, get) => ({
     setClock(stillPreferred ? eclipse.peak : eclipse.start)
     set((state) => ({
       tripTo: null,
+      arriving: false,
       trueScale: false,
       replay: false,
       eclipse,

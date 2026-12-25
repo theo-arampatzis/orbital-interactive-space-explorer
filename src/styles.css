@@ -456,6 +456,22 @@ button:focus-visible {
   padding: 16px 18px;
 }
 
+.facts.waiting {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .facts {
+    animation: appear 0.3s ease-out;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
 .facts-title {
   display: flex;
   align-items: start;

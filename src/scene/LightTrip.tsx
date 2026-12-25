@@ -15,7 +15,7 @@ import { arrivalSpeed, keepOutside, steerPast, tripSpeed } from './steering'
 
 /** How quickly the camera turns towards where it is going. */
 const TURN = 2
-/** The facts open on arrival and take up to half the screen, so the camera stops farther away then. */
+/** The facts will take up to half the screen, so the camera stops farther away than it does without. */
 const ROOM_FOR_FACTS = 2
 /** "Arrive now" goes on from this many viewing distances away, to see the body come closer. */
 const LAST_STRETCH = 15
