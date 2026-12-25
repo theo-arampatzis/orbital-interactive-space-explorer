@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber'
 import { Suspense } from 'react'
 import { PLANETS } from '../data/bodies'
 import { CameraRig } from './CameraRig'
+import { Clock } from './Clock'
 import { OrbitPath } from './OrbitPath'
 import { Planet } from './Planet'
 import { Sun } from './Sun'
@@ -16,6 +17,7 @@ export function SpaceScene() {
       {/* A little light everywhere, so night sides are dark but not lost. */}
       <ambientLight intensity={0.35} />
       <Stars radius={260} depth={80} count={3500} factor={7} saturation={0} fade speed={0} />
+      <Clock />
       <CameraRig />
 
       {PLANETS.map((planet) => (

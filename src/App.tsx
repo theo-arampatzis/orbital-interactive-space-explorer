@@ -6,6 +6,7 @@ import { BodyList } from './ui/BodyList'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { FactsPanel } from './ui/FactsPanel'
 import { Help } from './ui/Help'
+import { TimeControls } from './ui/TimeControls'
 
 export function App() {
   const select = useOrbital((state) => state.select)
@@ -29,6 +30,7 @@ export function App() {
         <BodyList />
         {/* Empty on purpose: the camera centres on this space. See lib/clearArea.ts. */}
         <div id={CLEAR_AREA_ID} />
+        <TimeControls />
         <FactsPanel />
         <Help />
       </div>

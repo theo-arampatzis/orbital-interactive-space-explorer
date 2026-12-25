@@ -1,5 +1,5 @@
-import { Vector3 } from 'three'
-import { PLANETS, SUN, type BodyId, type Planet } from '../data/bodies'
+import { MathUtils, Vector3 } from 'three'
+import { PLANETS, type BodyId, type Planet } from '../data/bodies'
 
 // At true scale the planets would be invisible specks: the Earth is about
 // 11,700 of its own diameters away from the Sun. So sizes and distances each get
@@ -18,16 +18,19 @@ export function sceneDistance(distanceAu: number): number {
   return 11 * distanceAu ** 0.42
 }
 
-/** Planets go anticlockwise around the Sun when seen from above (+Y). */
-export function planetPosition(planet: Planet): Vector3 {
-  const angle = (planet.longitudeDeg * Math.PI) / 180
+/**
+ * Where a planet is, a number of days after noon on 1 January 2000. It goes
+ * around at its average speed, anticlockwise when seen from above (+Y).
+ */
+export function planetPosition(planet: Planet, days: number, result = new Vector3()): Vector3 {
+  const degrees = planet.longitudeDeg + (planet.longitudeRateDegPerCentury * days) / 36_525
+  const angle = MathUtils.degToRad(degrees % 360)
   const distance = sceneDistance(planet.distanceAu)
-  return new Vector3(Math.cos(angle) * distance, 0, -Math.sin(angle) * distance)
+  return result.set(Math.cos(angle) * distance, 0, -Math.sin(angle) * distance)
 }
 
-/** Where a body is and how big it is, for the camera. */
-export function bodyPlacement(id: BodyId): { position: Vector3; radius: number } {
+/** Where any body is at that time. The Sun, and the whole system, stay at the centre. */
+export function bodyPosition(id: BodyId | null, days: number): Vector3 {
   const planet = PLANETS.find((p) => p.id === id)
-  if (!planet) return { position: new Vector3(), radius: sceneRadius(SUN.diameterKm) }
-  return { position: planetPosition(planet), radius: sceneRadius(planet.diameterKm) }
+  return planet ? planetPosition(planet, days) : new Vector3()
 }

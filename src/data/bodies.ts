@@ -54,8 +54,10 @@ export interface Planet extends Body {
   /** Angle between the planet's spin axis and the upright of its orbit. */
   axialTiltDeg: number
   knownMoons: number
-  /** Where the planet sits around its orbit, on 1 January 2000. */
+  /** Where the planet sits around its orbit, at noon on 1 January 2000. */
   longitudeDeg: number
+  /** How far it moves around its orbit in a century of 36,525 days. */
+  longitudeRateDegPerCentury: number
   ring?: {
     texture: string
     innerRadiusKm: number
@@ -72,7 +74,7 @@ export interface Planet extends Body {
 //   Facts:
 //     NASA's page for each body, such as https://science.nasa.gov/mars/facts/,
 //     or worked out from the figures in this file
-//   Distance in au, longitude (mean longitude at J2000):
+//   Distance in au, longitude and its rate (mean longitude at J2000):
 //     JPL, https://ssd.jpl.nasa.gov/planets/approx_pos.html, Table 1
 //   Textures and ring radii: src/assets/textures/CREDITS.md
 
@@ -105,6 +107,7 @@ export const PLANETS: Planet[] = [
     axialTiltDeg: 0.034,
     knownMoons: 0,
     longitudeDeg: 252.25,
+    longitudeRateDegPerCentury: 149_472.674,
     facts: [
       'Days reach 430 °C and nights drop to −180 °C, because there is no thick air to hold the heat.',
       'From one sunrise to the next takes 176 Earth days, which is two of Mercury’s years.',
@@ -125,6 +128,7 @@ export const PLANETS: Planet[] = [
     axialTiltDeg: 177.4,
     knownMoons: 0,
     longitudeDeg: 181.98,
+    longitudeRateDegPerCentury: 58_517.815,
     facts: [
       'It is the hottest planet, though Mercury is closer to the Sun. Its thick air traps heat, and the surface could melt lead.',
       'It spins backwards, and so slowly that one turn takes longer than its year.',
@@ -145,6 +149,7 @@ export const PLANETS: Planet[] = [
     axialTiltDeg: 23.4,
     knownMoons: 1,
     longitudeDeg: 100.46,
+    longitudeRateDegPerCentury: 35_999.372,
     facts: [
       'It is the only place where we know life exists.',
       'Ocean covers about 71% of the surface. The tilt of the Earth’s axis is what causes the seasons.',
@@ -165,6 +170,7 @@ export const PLANETS: Planet[] = [
     axialTiltDeg: 25.2,
     knownMoons: 2,
     longitudeDeg: -4.55,
+    longitudeRateDegPerCentury: 19_140.303,
     facts: [
       'Olympus Mons is the largest volcano in the solar system, far taller than Mount Everest.',
       'It looks red because the iron in its rocks and dust has rusted. Dry river valleys show that water once flowed there.',
@@ -185,6 +191,7 @@ export const PLANETS: Planet[] = [
     axialTiltDeg: 3.1,
     knownMoons: 115,
     longitudeDeg: 34.4,
+    longitudeRateDegPerCentury: 3_034.746,
     facts: [
       'It has more than twice the mass of all the other planets put together.',
       'The Great Red Spot is a storm wider than the Earth. Jupiter also has the shortest day of any planet.',
@@ -205,6 +212,7 @@ export const PLANETS: Planet[] = [
     axialTiltDeg: 26.7,
     knownMoons: 293,
     longitudeDeg: 49.95,
+    longitudeRateDegPerCentury: 1_222.494,
     facts: [
       'It is the only planet that is less dense than water.',
       'Its rings are billions of pieces of ice and rock. The main rings are typically only about 10 metres thick.',
@@ -226,6 +234,7 @@ export const PLANETS: Planet[] = [
     axialTiltDeg: 97.8,
     knownMoons: 29,
     longitudeDeg: 313.24,
+    longitudeRateDegPerCentury: 428.482,
     facts: [
       'It lies on its side, perhaps after a collision with something the size of the Earth.',
       'Because of that tilt, each half of the planet gets a dark winter that lasts 21 years.',
@@ -246,6 +255,7 @@ export const PLANETS: Planet[] = [
     axialTiltDeg: 28.3,
     knownMoons: 16,
     longitudeDeg: -55.12,
+    longitudeRateDegPerCentury: 218.459,
     facts: [
       'It has the strongest winds in the solar system.',
       'It was found in 1846 where mathematics said it should be. It finished its first orbit since then in 2011.',
