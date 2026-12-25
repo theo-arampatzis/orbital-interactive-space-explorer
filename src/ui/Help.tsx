@@ -1,7 +1,10 @@
+import { useOrbital } from '../store'
+
 const REPOSITORY = 'https://github.com/theo-arampatzis/orbital-interactive-space-explorer'
 
 /** One line about the controls, and the full help and credits folded away beside it. */
 export function Help() {
+  const flying = useOrbital((state) => state.flying)
   return (
     <footer className="help">
       <details>
@@ -12,6 +15,12 @@ export function Help() {
           <p>
             Drag to rotate, scroll or pinch to zoom, right-drag or use two fingers to pan. Select a
             name, planet or moon to visit it.
+          </p>
+          <p>
+            <b>Fly freely</b> lets you go anywhere. Use W, A, S and D or the arrow keys, Q and E for
+            down and up, and Shift for faster. The wheel moves you too. On a phone, use the round
+            stick. Drag to look around. Close to a planet you slow down, and travel along with it.
+            Esc, <b>Stop flying</b> or any name in the list brings you back.
           </p>
           <p>
             Sizes and distances are compressed to fit the view, and far planets are drawn larger so
@@ -41,7 +50,9 @@ export function Help() {
       <a className="wide" href={REPOSITORY}>
         Source code
       </a>
-      <p className="wide">Drag to rotate, scroll to zoom, click a planet to visit it</p>
+      {!flying && (
+        <p className="wide">Drag to rotate, scroll to zoom, click a planet to visit it</p>
+      )}
     </footer>
   )
 }

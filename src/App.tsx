@@ -5,8 +5,10 @@ import { useOrbital } from './store'
 import { BodyList } from './ui/BodyList'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { FactsPanel } from './ui/FactsPanel'
+import { FlightPanel } from './ui/FlightPanel'
 import { Help } from './ui/Help'
 import { Loading } from './ui/Loading'
+import { Modes } from './ui/Modes'
 import { TimeControls } from './ui/TimeControls'
 import { Tools } from './ui/Tools'
 
@@ -31,9 +33,11 @@ export function App() {
       <div className="overlay">
         <h1>Orbital</h1>
         <Tools />
+        <Modes />
         <BodyList />
         {/* Empty on purpose: the camera centres on this space. See lib/clearArea.ts. */}
         <div id={CLEAR_AREA_ID} />
+        <FlightPanel />
         <TimeControls />
         <FactsPanel />
         <Help />

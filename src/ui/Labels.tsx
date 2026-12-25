@@ -1,6 +1,6 @@
-import { BODIES, planetIdOf, type BodyId } from '../data/bodies'
+import { BODIES, type BodyId } from '../data/bodies'
 import { labelsOnScreen } from '../scene/bodiesOnScreen'
-import { useOrbital } from '../store'
+import { openPlanetId, useOrbital } from '../store'
 
 function register(id: BodyId, element: HTMLElement) {
   labelsOnScreen.set(id, {
@@ -28,7 +28,7 @@ export function Labels() {
   const select = useOrbital((state) => state.select)
 
   // Names of moons only close up. From afar they would cover the planet.
-  const openId = planetIdOf(selectedId)
+  const openId = useOrbital(openPlanetId)
   const named = BODIES.filter((body) =>
     'planetId' in body ? body.planetId === openId : !watching || body.id === 'earth',
   )

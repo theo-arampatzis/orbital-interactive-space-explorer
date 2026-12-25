@@ -14,7 +14,7 @@ itself after each merge into `main` ([how](.github/workflows/publish.yml)).
 **Status: milestones 1 to 4 of 6 are done, and so is most of 6, the polish.** The planets follow their real oval
 orbits, with the eight largest moons around them. You can watch any solar or lunar
 eclipse, and compare two bodies at their true sizes. You can also pause time, change its
-speed or go to a date. The layout adapts to phones. Spacecraft and asteroids are
+speed or go to a date, and fly anywhere you like. The layout adapts to phones. Spacecraft and asteroids are
 milestone 5.
 
 ## Run it on your computer
@@ -45,6 +45,8 @@ size. The first time, run `npx playwright install chromium` before it.
 | Visit a body | Click it, its name, or its entry in the list | Tap it, its name, or its entry in the list |
 | Go to the next or previous body | Buttons under the facts | Buttons under the facts |
 | Return to the whole system | **Whole system** in the list, **Close**, or Esc | **Whole system** in the list, or **Close** |
+| Fly freely | **Fly freely**, then W A S D or the arrow keys, Q and E for down and up, Shift for faster. Drag to look | **Fly freely**, then the round stick. Drag to look |
+| Stop flying | **Stop flying**, Esc, or pick a body | **Stop flying**, or pick a body |
 | Watch an eclipse | **Eclipses**, then pick one | The same |
 | Compare two bodies | **Compare** | The same |
 | Pause or play time | The button at the left of the time bar | The same |

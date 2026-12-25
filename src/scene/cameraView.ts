@@ -4,6 +4,7 @@ import { sharedAxisTilt } from '../lib/axis'
 import type { ClearArea } from '../lib/clearArea'
 import { placeToVector, type Eclipse } from '../lib/eclipses'
 import { bodyRadius, sceneMoonDistance, shownPosition } from '../lib/scale'
+import { closestTo } from './steering'
 
 const OVERVIEW_DIRECTION = new Vector3(-0.34, 0.58, 0.94).normalize()
 // Seen from higher up, the orbits fill a tall screen better.
@@ -64,7 +65,7 @@ export function viewOf(
     bodyId: id,
     target: new Vector3(),
     position: direction.multiplyScalar(distance * fit),
-    minDistance: radius * 1.2 + 0.03,
+    minDistance: closestTo(radius),
     shift: clear.shift,
   }
 }

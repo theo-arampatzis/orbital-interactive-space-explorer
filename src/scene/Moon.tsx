@@ -2,9 +2,9 @@ import { Line, useTexture } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import { Matrix4, Vector3, type Group } from 'three'
-import { planetIdOf, type Moon as MoonData } from '../data/bodies'
+import type { Moon as MoonData } from '../data/bodies'
 import { bodyRadius, moonDays, moonOffset, moonOrbitUp, planetOf, sceneMoonDistance } from '../lib/scale'
-import { useOrbital } from '../store'
+import { openPlanetId, useOrbital } from '../store'
 import { circlePoints } from './circle'
 import { FRAME_ORDER } from './frameOrder'
 import { moonShade } from './eclipseShade'
@@ -30,7 +30,7 @@ export function Moon({ moon }: { moon: MoonData }) {
   const body = useRef<Group>(null)
   const orbit = useRef<Group>(null)
   // Orbit lines only close up. From afar they would cover the planet.
-  const near = useOrbital((state) => planetIdOf(state.selectedId) === moon.planetId)
+  const near = useOrbital((state) => openPlanetId(state) === moon.planetId)
   const selected = useOrbital((state) => state.selectedId === moon.id)
   // See Planet.tsx.
   const hidden = useOrbital((state) => state.eclipse !== null && moon.id !== 'moon')

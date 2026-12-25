@@ -268,6 +268,25 @@ To centre a planet between the panels, it slides the finished picture with
 `setViewOffset`. Turning the camera instead would leave the planet off its axis,
 and it would swing about when you rotate the view.
 
+### `scene/FreeFlight.tsx`: flying anywhere
+
+The normal camera always turns around something: the Sun, or the body you picked. **Fly freely**
+switches that off. `FreeFlight` then moves the camera from wherever it is, and `CameraRig`
+waits. Picking a body, or stopping, gives the camera back, and the usual flight starts from there.
+
+- **Steering.** `lib/pilot.ts` adds up the keys and the thumb stick into one push. Like the clock, it
+  is a plain object, because it changes too often for React. Keys count by their place on
+  the keyboard, so W, A, S and D also work with a Greek or French layout.
+- **Speed.** It depends on the distance to the nearest ground. Between planets you go fast, and near one
+  you slow down by yourself. One fixed speed would be too slow for the first or too fast for the second.
+- **Not flying through things.** After each step, a camera that is too close to a body is moved
+  straight out again. So it slides around a planet and does not go in.
+- **Moving planets.** Planets do not wait for you. Close to one, the camera is taken along
+  with it, so it seems to stand still. Further away this fades to nothing.
+
+The sums are in `scene/steering.ts`, apart from the 3D code, so that `npm test` can check them. The
+stars turn with the view but never come nearer, just as in reality.
+
 ### `scene/OrbitPath.tsx`: the orbit lines
 
 Points along each oval, joined up. Look at Mercury and Mars: the Sun is clearly not in the
@@ -334,6 +353,11 @@ They would cover another name. Point at a planet, or zoom in, and its name appea
 The camera moves on every frame, around 60 times a second. Changing React state
 that often would make React redo its work each time. `useFrame` changes the
 Three.js camera directly, and React is not involved.
+
+**What was hard about flying freely?**
+Two things. The distances differ so much that no single speed works, so it follows the distance to the
+nearest ground. And time keeps running, so a planet can leave you behind, or move over you. That is why the camera
+is taken along with a planet nearby, and is pushed out if it is ever inside one.
 
 **Why Zustand and not React Context?**
 Each component subscribes to just the piece it needs. Selecting Mars re-renders

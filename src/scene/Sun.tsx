@@ -42,7 +42,7 @@ export function Sun() {
         <group quaternion={tilt}>
           <Spin axis={SUN.axis}>
             <mesh>
-              <sphereGeometry args={[radius, 64, 32]} />
+              <sphereGeometry args={[radius, 128, 64]} />
               <meshBasicMaterial map={map} />
             </mesh>
           </Spin>

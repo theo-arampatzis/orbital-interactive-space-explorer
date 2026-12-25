@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react'
-import { BODIES, planetIdOf } from '../data/bodies'
-import { useOrbital } from '../store'
+import { BODIES } from '../data/bodies'
+import { openPlanetId, useOrbital } from '../store'
 
 /** The list of bodies: a sidebar on a wide screen, a row to swipe on a phone. */
 export function BodyList() {
   const selectedId = useOrbital((state) => state.selectedId)
+  const flying = useOrbital((state) => state.flying)
   const select = useOrbital((state) => state.select)
-  // Moons join the list while their planet, or one of them, is selected.
-  const openId = planetIdOf(selectedId)
+  // Moons join the list while their planet, or one of them, is selected or close by.
+  const openId = useOrbital(openPlanetId)
   const shown = BODIES.filter((body) => !('planetId' in body) || body.planetId === openId)
   const list = useRef<HTMLUListElement>(null)
 
@@ -24,7 +25,7 @@ export function BodyList() {
         <li>
           <button
             type="button"
-            aria-current={selectedId === null || undefined}
+            aria-current={(selectedId === null && !flying) || undefined}
             onClick={() => select(null)}
           >
             Whole system

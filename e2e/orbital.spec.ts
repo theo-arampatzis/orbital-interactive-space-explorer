@@ -36,6 +36,16 @@ const inList = (page: Page, text: string) =>
   page.getByRole('navigation').getByRole('button', { name: text, exact: true })
 const draws = (page: Page) => page.evaluate(() => (window as unknown as { draws: number }).draws)
 
+/** While paused, waits until the camera stands still. From then on nothing is drawn. */
+const atRest = (page: Page) =>
+  expect
+    .poll(async () => {
+      const before = await draws(page)
+      await page.waitForTimeout(400)
+      return (await draws(page)) - before
+    })
+    .toBe(0)
+
 test('opens without a loading message or anything cut off', async ({ page }) => {
   await expect(page.locator('.loading')).toHaveText('')
   const tooWide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
@@ -67,14 +77,7 @@ test('visits a planet by its name and by its ball in the 3D view', async ({ page
 
   await inList(page, 'Whole system').click()
   await expect(page.getByRole('region', { name: 'Facts' })).toHaveCount(0)
-  // Wait for the end of the flight: from then on nothing is drawn.
-  await expect
-    .poll(async () => {
-      const before = await draws(page)
-      await page.waitForTimeout(400)
-      return (await draws(page)) - before
-    })
-    .toBe(0)
+  await atRest(page)
   await press('Saturn', 10)
   await expect(page.getByRole('heading', { name: 'Saturn' })).toBeVisible()
 })
@@ -145,4 +148,44 @@ test('compares two bodies', async ({ page }) => {
   await expect(dialog).toContainText('The Earth is 3.67 times as wide as the Moon')
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
+})
+
+test('flies freely, looks around and comes back', async ({ page, isMobile }) => {
+  await page.getByRole('button', { name: 'Pause' }).click()
+  await inList(page, 'Earth').click()
+  await expect(name(page, 'Moon')).toHaveAttribute('data-shown', 'true')
+  await atRest(page)
+  await page.getByRole('button', { name: 'Fly freely' }).click()
+  const flight = page.getByRole('region', { name: 'Flying' })
+  await expect(flight).toContainText('Near the Earth')
+  await expect(page.getByRole('region', { name: 'Facts' })).toHaveCount(0)
+
+  // Go backwards, away from the Earth, with the thumb stick or a key.
+  if (isMobile) {
+    const box = (await page.locator('.stick').boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height)
+    await expect(flight).not.toContainText('the Earth')
+    await page.mouse.up()
+  } else {
+    await page.keyboard.down('s')
+    await expect(flight).not.toContainText('the Earth')
+    await page.keyboard.up('s')
+  }
+  await atRest(page)
+
+  // A drag that begins on a name turns the view. It is not a visit to that planet.
+  const box = (await name(page, 'Earth').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 - 60, box.y + 40, { steps: 4 })
+  await page.mouse.up()
+  await expect(flight).toBeVisible()
+  const moved = (await name(page, 'Earth').boundingBox())!
+  expect(moved.x).toBeLessThan(box.x - 20)
+
+  await flight.getByRole('button', { name: 'Stop flying' }).click()
+  await expect(flight).toHaveCount(0)
+  await expect(name(page, 'Neptune')).toHaveAttribute('data-shown', 'true')
 })

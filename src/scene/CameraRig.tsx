@@ -39,6 +39,9 @@ export function CameraRig() {
   // should not re-render the page 60 times a second.
   const flight = useRef<{ from: View; to: View | null; progress: number } | null>(null)
   const shift = useRef(new Vector2())
+  const flying = useOrbital((state) => state.flying)
+  /** While flying, where the picture slides to. Measured once the panels have moved. */
+  const flyingShift = useRef<Vector2 | null>(null)
   /** The body the camera travels with, and where that body was last frame. */
   const followed = useRef<{ id: BodyId | null; position: Vector3 }>({
     id: null,
@@ -52,6 +55,12 @@ export function CameraRig() {
       viewRequest === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches
     // Where that body was drawn last, because the date may have jumped since then.
     const leaving = followed.current.position
+    if (flyingShift.current) {
+      // Look ahead as far as the next stop is, so that the view turns to it evenly.
+      const distance = camera.position.distanceTo(shownPosition(useOrbital.getState().selectedId))
+      camera.getWorldDirection(orbit.target).multiplyScalar(distance).add(camera.position)
+      flyingShift.current = null
+    }
     flight.current = {
       from: {
         bodyId: followed.current.id,
@@ -70,6 +79,7 @@ export function CameraRig() {
   // Turning a phone or resizing the window moves the panels, so centre again.
   useEffect(() => {
     if (flight.current) flight.current.to = null
+    flyingShift.current = null
     shift.current.copy(getClearArea(size.width, size.height).shift)
     shiftPicture(camera, size.width, size.height, shift.current)
   }, [size, camera])
@@ -86,6 +96,21 @@ export function CameraRig() {
   useFrame((_, delta) => {
     const orbit = controls.current
     if (!orbit) return
+
+    // FreeFlight moves the camera. Only the slide of the picture is left to do here.
+    if (useOrbital.getState().flying) {
+      flight.current = null
+      followed.current.id = null
+      followed.current.position.set(0, 0, 0)
+      const goal = (flyingShift.current ??= getClearArea(size.width, size.height).shift)
+      if (shift.current.distanceTo(goal) < 0.5) shift.current.copy(goal)
+      else {
+        shift.current.lerp(goal, 1 - Math.exp(-5 * Math.min(delta, LONGEST_FRAME_SECONDS)))
+        invalidate()
+      }
+      shiftPicture(camera, size.width, size.height, shift.current)
+      return
+    }
 
     if (!flight.current) {
       // Move the camera exactly as far as its planet moved. The view keeps its
@@ -139,6 +164,7 @@ export function CameraRig() {
     <OrbitControls
       ref={controls}
       maxDistance={MAX_DISTANCE}
+      enabled={!flying}
       // Taking hold of the camera always wins over an ongoing flight.
       onStart={endFlight}
     />

@@ -5,6 +5,8 @@
   --line: #2a333d;
   --text: #e4e9ee;
   --muted: #9ba8b5;
+  /* A dark edge for text that can lie over a bright planet. */
+  --readable: 0 0 3px var(--space), 0 0 6px var(--space), 0 0 12px var(--space);
   --edge: clamp(16px, 2.4vw, 28px);
 }
 
@@ -35,6 +37,7 @@ main {
   grid-template:
     'title clear facts' auto
     'tools clear facts' auto
+    'modes clear facts' auto
     'bodies clear facts' minmax(0, 1fr)
     'bodies time facts' auto
     'help help help' auto / 184px minmax(0, 1fr) auto;
@@ -60,6 +63,7 @@ h1 {
   grid-area: title;
   font-size: 22px;
   line-height: 1.2;
+  text-shadow: var(--readable);
 }
 
 .tools {
@@ -72,6 +76,90 @@ h1 {
 .tools > .outlined {
   flex: 1;
   background: var(--panel);
+}
+
+.modes {
+  grid-area: modes;
+  display: flex;
+  gap: 8px;
+}
+
+.modes > .outlined {
+  flex: 1;
+  background: var(--panel);
+}
+
+.outlined[aria-pressed='true'] {
+  background: var(--line);
+  border-color: var(--muted);
+  color: #fff;
+}
+
+/* Lies in the lower part of the clear area, and lets the mouse through beside its panel. */
+.flight {
+  grid-area: clear;
+  z-index: 1;
+  align-self: end;
+  justify-self: center;
+  display: grid;
+  gap: 8px;
+}
+
+.flight > .panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 8px 10px 8px 14px;
+}
+
+.flight .hint {
+  margin: 0;
+}
+
+.flight .outlined {
+  flex: none;
+}
+
+.stick {
+  display: none;
+  place-items: center;
+  width: 116px;
+  height: 116px;
+  background: rgb(10 14 19 / 0.6);
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.stick span {
+  width: 46px;
+  height: 46px;
+  background: var(--muted);
+  border-radius: 50%;
+}
+
+.flight .touch {
+  display: none;
+}
+
+@media (any-pointer: coarse) {
+  .stick {
+    display: grid;
+  }
+}
+
+@media (pointer: coarse) {
+  .flight .keys {
+    display: none;
+  }
+
+  .flight .touch {
+    display: block;
+  }
 }
 
 dialog.panel {
@@ -454,6 +542,7 @@ small {
   display: flex;
   gap: 24px;
   font-size: 13px;
+  text-shadow: var(--readable);
 }
 
 .help summary {
@@ -508,6 +597,7 @@ small {
   .overlay {
     grid-template:
       'title tools help' auto
+      'modes modes modes' auto
       'clear clear clear' minmax(0, 1fr)
       'time time time' auto
       'facts facts facts' auto
@@ -527,6 +617,14 @@ small {
   .tools > .outlined {
     padding-inline: 12px;
     margin-block: -6px;
+  }
+
+  .modes {
+    justify-self: end;
+  }
+
+  .flight {
+    justify-self: stretch;
   }
 
   .eclipses button {

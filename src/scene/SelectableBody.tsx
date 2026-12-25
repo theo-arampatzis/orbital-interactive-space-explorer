@@ -22,7 +22,7 @@ interface Props {
 
 const RING = circlePoints(1, 96)
 /** A press that moves further than this many pixels is a camera drag. */
-const CLICK_TOLERANCE_PX = 4
+export const CLICK_TOLERANCE_PX = 4
 
 /** Makes whatever it wraps clickable, and adds the selection ring. */
 export function SelectableBody({

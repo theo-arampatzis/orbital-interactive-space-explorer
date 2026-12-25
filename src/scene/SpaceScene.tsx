@@ -6,6 +6,7 @@ import { Labels } from '../ui/Labels'
 import { CameraRig } from './CameraRig'
 import { Clock } from './Clock'
 import { EclipseShade } from './eclipseShade'
+import { FreeFlight } from './FreeFlight'
 import { OnScreen } from './OnScreen'
 import { OrbitPath } from './OrbitPath'
 import { Planet } from './Planet'
@@ -17,6 +18,7 @@ import { Sun } from './Sun'
 /** The 3D viewport. Everything inside Canvas is Three.js, written as React. */
 export function SpaceScene() {
   const playing = useOrbital((state) => state.playing)
+  const flying = useOrbital((state) => state.flying)
   const stage = useRef<HTMLDivElement>(null)
 
   return (
@@ -38,6 +40,7 @@ export function SpaceScene() {
         <Redraw />
         <EclipseShade />
         <CameraRig />
+        {flying && <FreeFlight />}
 
         {PLANETS.map((planet) => (
           <OrbitPath key={planet.id} planet={planet} />
