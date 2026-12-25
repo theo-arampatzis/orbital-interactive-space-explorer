@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { BODIES, moonsOf, type Moon, type Planet } from '../data/bodies'
 import { comparedToEarth, formatNumber, formatOrbit, formatRange, formatRotation } from '../lib/format'
-import { useOrbital } from '../store'
+import { stillPreferred, useOrbital } from '../store'
 import { EclipsePanel } from './EclipsePanel'
 import { Figure } from './Figure'
 
@@ -11,6 +11,7 @@ export function FactsPanel() {
   const eclipse = useOrbital((state) => state.eclipse)
   const select = useOrbital((state) => state.select)
   const trueScale = useOrbital((state) => state.trueScale)
+  const arrived = useOrbital((state) => state.arrived)
   const panel = useRef<HTMLElement>(null)
 
   // A new body starts at the top, even if the last one was scrolled down.
@@ -43,8 +44,9 @@ export function FactsPanel() {
         </button>
       </div>
 
-      {trueScale && (
-        <p className="hint">Pick another body to travel there at the speed of light.</p>
+      {/* Its place is kept free until the camera has arrived, so that the figures do not jump. */}
+      {trueScale && !stillPreferred && (
+        <p className="hint" style={{ visibility: arrived ? 'visible' : 'hidden' }}>Pick another body to travel there at the speed of light.</p>
       )}
 
       <dl>

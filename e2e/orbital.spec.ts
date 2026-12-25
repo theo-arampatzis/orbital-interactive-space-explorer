@@ -41,7 +41,7 @@ const atRest = (page: Page) =>
   expect
     .poll(async () => {
       const before = await draws(page)
-      await page.waitForTimeout(400)
+      await page.waitForTimeout(1000)
       return (await draws(page)) - before
     })
     .toBe(0)
@@ -196,10 +196,11 @@ test('travels at the speed of light at true scale', async ({ page }) => {
   // From the view of everything, the camera goes straight to the Earth.
   await inList(page, 'Earth').click()
   await expect(page.getByRole('heading', { name: 'Earth' })).toBeVisible()
-  await page.getByRole('button', { name: 'Pause' }).click()
-  await atRest(page)
+  // The hint appears when the camera has arrived. A choice before that is not a trip.
+  const hint = page.getByText('Pick another body to travel there')
+  await expect(hint).toBeVisible()
 
-  // From there to Mars it is a trip, which starts time again.
+  // From there to Mars it is a trip.
   await inList(page, 'Mars').click()
   const trip = page.getByRole('region', { name: 'Travelling' })
   await expect(trip).toContainText('Travelling to Mars')
@@ -207,8 +208,7 @@ test('travels at the speed of light at true scale', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Mars' })).toBeVisible({ timeout: 45_000 })
   await expect(trip).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Pause' }).click()
-  await atRest(page)
+  await expect(hint).toBeVisible()
 
   // Neptune is hours away. Arriving now still takes those hours on the clock.
   await inList(page, 'Neptune').click()

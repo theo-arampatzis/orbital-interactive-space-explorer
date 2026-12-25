@@ -29,7 +29,8 @@ export const SPEEDS = [
   { daysPerSecond: 100, label: '100 days/s' },
 ]
 
-const stillPreferred = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+/** People who have asked their device for reduced motion get jumps in place of flights and trips. */
+export const stillPreferred = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 interface OrbitalState {
   /** The selected body, or null for the view of the whole system. */
