@@ -1,4 +1,4 @@
-import { PLANETS, type Planet } from '../data/bodies'
+import { PLANETS, type BodyId, type Planet } from '../data/bodies'
 import { dateFromDays } from './clock'
 import type { Eclipse } from './eclipses'
 
@@ -9,6 +9,15 @@ const short = new Intl.NumberFormat('en', { maximumSignificantDigits: 3 })
 const distance = new Intl.NumberFormat('en', { maximumSignificantDigits: 4 })
 
 export const formatNumber = (value: number) => plain.format(value)
+
+/** A name inside a sentence: "the Moon", but "Mars". */
+export const inSentence = ({ id, name }: { id: BodyId; name: string }) =>
+  id === 'sun' || id === 'earth' || id === 'moon' ? `the ${name}` : name
+
+export const capitalised = (text: string) => text[0].toUpperCase() + text.slice(1)
+
+/** How many times, for example "11.2" or "333,000". */
+export const formatTimes = (value: number) => short.format(value)
 
 /** For example "11.2 × Earth". Big round figures mean more next to a known one. */
 export function comparedToEarth(
@@ -53,5 +62,5 @@ export function formatPlace(latitude: number, longitude: number): string {
 
 /** For example "Total solar eclipse". */
 export function eclipseName({ kind, type }: Eclipse): string {
-  return `${type[0].toUpperCase()}${type.slice(1)} ${kind} eclipse`
+  return capitalised(`${type} ${kind} eclipse`)
 }

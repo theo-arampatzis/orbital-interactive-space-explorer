@@ -1,16 +1,17 @@
 # Orbital, interactive space explorer
 
-An interactive 3D view of the Sun and its eight planets, in the style of a
+An interactive 3D view of the Sun, its eight planets and their largest moons, in the style of a
 scientific instrument. Built with React, TypeScript, Three.js (through React
 Three Fiber), Zustand and Vite.
 
 **[Open the live site](https://theo-arampatzis.github.io/orbital-interactive-space-explorer/)**. It updates by
 itself after each merge into `main` ([how](.github/workflows/publish.yml)).
 
-**Status: milestone 3 of 6, Simulation Engine.** The planets orbit and spin, and you
-can pause time, change its speed or go to a date. Pick the Sun or any planet from the
-list, or in the 3D view, to fly to it and read its figures and a few facts. The
-layout adapts to phones. Moons and oval orbits are milestone 4.
+**Status: milestone 4 of 6, Advanced Astronomy.** The planets follow their real oval
+orbits, with the eight largest moons around them. You can watch any solar or lunar
+eclipse, and compare two bodies at their true sizes. You can also pause time, change its
+speed or go to a date. The layout adapts to phones. Spacecraft and asteroids are
+milestone 5.
 
 ## Run it on your computer
 
@@ -25,6 +26,7 @@ layout adapts to phones. Moons and oval orbits are milestone 4.
 
 4. Open the address it prints, usually http://localhost:5173.
 
+`npm test` checks the astronomy against published figures, such as NASA's eclipse tables.
 `npm run build` checks the types and makes the finished site in `dist/`.
 
 ## Controls
@@ -37,17 +39,32 @@ layout adapts to phones. Moons and oval orbits are milestone 4.
 | Visit a body | Click it, its name, or its entry in the list | Tap it, its name, or its entry in the list |
 | Go to the next or previous body | Buttons under the facts | Buttons under the facts |
 | Return to the whole system | **Whole system** in the list, **Close**, or Esc | **Whole system** in the list, or **Close** |
+| Watch an eclipse | **Eclipses**, then pick one | The same |
+| Compare two bodies | **Compare** | The same |
 | Pause or play time | The button at the left of the time bar | The same |
-| Change the speed | The menu in the time bar, from 1 hour to 100 days per second | The same |
+| Change the speed | The menu in the time bar, from 10 minutes to 100 days per second | The same |
 | Go to a date | The date in the time bar. **Now** returns to today | The same |
 
-## Two scales instead of one
+## Three scales instead of one
 
 At true scale the Earth is about 11,700 of its own diameters from the Sun, so
-every planet would be an invisible speck. Sizes and distances therefore have a
-scale each, both in [`src/lib/scale.ts`](src/lib/scale.ts). They keep the true
+every planet would be an invisible speck. Planet sizes, distances
+from the Sun, and distances from a planet to its moons therefore have a scale each, all in [`src/lib/scale.ts`](src/lib/scale.ts). They keep the true
 order from smallest to largest and nearest to farthest, but not the true
-proportions. The figures in the panel are the real ones.
+proportions. The figures in the panel are the real ones, and **Compare** shows true sizes.
+
+## What is real and what is not
+
+| | In the app |
+|---|---|
+| Direction of each planet from the Sun | Real for the date, from JPL's formula for 1800 to 2050 |
+| Tilt and direction of each axis | Real |
+| Which side of the Earth faces the Sun | Real when paused, or at 1 hour per second or slower |
+| Places of the moons | Real to a few degrees around today, on round orbits. Our Moon is far more exact |
+| Eclipse dates, types and shadows | Worked out from real sizes and distances. Within 2 minutes of NASA's times for 2021 to 2030 |
+| The Moon's distance during an eclipse | **Not real.** It is drawn far too close, so the picture alone would give the wrong shadow |
+| Brightness of the red Moon | **Not real.** It is drawn brighter, so that you can see it |
+| Sizes and distances in the main view | **Compressed**, see above |
 
 ## Why the speeds are not 1x to 1000x
 
@@ -57,6 +74,7 @@ time passes in one real second:
 
 | Speed | What it is good for |
 |---|---|
+| 10 min/s | Eclipses. The Moon's shadow crosses the Earth in about half a minute. |
 | 1 hour/s | Watching a planet spin. The Earth turns once in 24 seconds. |
 | 1 day/s | Slow orbits. Mercury goes around in 88 seconds. |
 | 10 days/s | The starting speed. The Earth goes around in about 37 seconds. |
@@ -72,6 +90,11 @@ time passes in one real second:
 - Known moons, read in December 2026: [NASA JPL](https://ssd.jpl.nasa.gov/sats/discovery.html).
   New ones are still being found, so these numbers go out of date.
 - Facts: NASA's page for each body, such as [Mars](https://science.nasa.gov/mars/facts/)
-- Positions and average orbit speeds: [NASA JPL](https://ssd.jpl.nasa.gov/planets/approx_pos.html)
-- Surface maps: NASA, USGS, Solar System Scope, Shady Tex and NestaEric, some under
+- Planet orbits: [NASA JPL](https://ssd.jpl.nasa.gov/planets/approx_pos.html)
+- Axes, and places of the moons: the IAU's figures, in [NASA's constants file](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc)
+- Moon sizes and distances: [NASA JPL](https://ssd.jpl.nasa.gov/sats/phys_par/)
+- Our Moon's place: Jean Meeus, *Astronomical Algorithms*, chapter 47
+- Eclipses to check against: [NASA, solar](https://eclipse.gsfc.nasa.gov/SEdecade/SEdecade2021.html)
+  and [lunar](https://eclipse.gsfc.nasa.gov/LEdecade/LEdecade2021.html), by Fred Espenak
+- Surface maps: NASA, JPL, USGS, Lunar and Planetary Institute, Space Science Institute, Solar System Scope, Shady Tex and NestaEric, some under
   CC BY 4.0. See the [full credits](src/assets/textures/CREDITS.md).

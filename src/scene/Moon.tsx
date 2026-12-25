@@ -10,7 +10,7 @@ import { FRAME_ORDER } from './frameOrder'
 import { moonShade } from './eclipseShade'
 import { SelectableBody } from './SelectableBody'
 
-const ORBIT = circlePoints(1, 128)
+const ORBIT = circlePoints(1, 360)
 /** Moons are small on the screen, so a click this many radii away still counts. */
 const CLICK_REACH = 2.5
 

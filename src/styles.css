@@ -74,7 +74,8 @@ h1 {
   background: var(--panel);
 }
 
-dialog {
+dialog.panel {
+  background: #0a0e13;
   width: min(560px, calc(100vw - 24px));
   max-height: min(760px, calc(100dvh - 24px));
   margin: auto;
@@ -88,6 +89,56 @@ dialog::backdrop {
 
 .dialog-body {
   padding: 18px 20px;
+}
+
+.compare-choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+select.outlined {
+  color: inherit;
+  font: inherit;
+  background: var(--space);
+}
+
+select.outlined:focus-visible {
+  outline: 2px solid var(--text);
+}
+
+.compare-view {
+  height: 230px;
+  margin-top: 12px;
+  background: var(--space);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+table {
+  width: 100%;
+  margin-top: 14px;
+  border-collapse: collapse;
+}
+
+table td,
+table th {
+  padding: 7px 0 7px 12px;
+  border-top: 1px solid var(--line);
+  text-align: right;
+}
+
+thead td,
+thead th {
+  border: 0;
+}
+
+tbody th {
+  padding-left: 0;
+  color: var(--muted);
+  font-weight: 400;
+  text-align: left;
 }
 
 .hint {
@@ -424,6 +475,28 @@ small {
       'bodies bodies bodies' auto / auto minmax(0, 1fr) auto;
     gap: 8px;
     padding: 12px;
+  }
+
+  .wide {
+    display: none;
+  }
+
+  .tools {
+    justify-self: end;
+  }
+
+  .tools > .outlined {
+    padding-inline: 12px;
+    margin-block: -6px;
+  }
+
+  .eclipses button {
+    grid-template-columns: 8.5em 1fr;
+    gap: 8px;
+  }
+
+  .eclipse-view {
+    height: 124px;
   }
 
   .bodies {
