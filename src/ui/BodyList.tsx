@@ -6,9 +6,8 @@ import { openPlanetId, useOrbital } from '../store'
 export function BodyList() {
   const selectedId = useOrbital((state) => state.selectedId)
   const tripTo = useOrbital((state) => state.tripTo)
-  const steered = useOrbital((state) => state.flying) || tripTo !== null
   const select = useOrbital((state) => state.select)
-  // Moons join the list while their planet, or one of them, is selected or close by.
+  // Moons join the list while their planet, or one of them, is selected.
   const openId = useOrbital(openPlanetId)
   const shown = BODIES.filter((body) => !('planetId' in body) || body.planetId === openId)
   const list = useRef<HTMLUListElement>(null)
@@ -26,7 +25,7 @@ export function BodyList() {
         <li>
           <button
             type="button"
-            aria-current={(selectedId === null && !steered) || undefined}
+            aria-current={(selectedId === null && tripTo === null) || undefined}
             onClick={() => select(null)}
           >
             Whole system

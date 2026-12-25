@@ -46,11 +46,11 @@ export function CameraRig() {
   const flight = useRef<{ from: View; fromTurn: Quaternion; to: View | null; progress: number } | null>(null)
   const shift = useRef(new Vector2())
   const trueScale = useOrbital((state) => state.trueScale)
-  /** True while FreeFlight or LightTrip moves the camera. */
-  const steered = useOrbital((state) => state.flying || state.tripTo !== null)
+  /** True while LightTrip moves the camera. */
+  const travelling = useOrbital((state) => state.tripTo !== null)
   const lastScale = useRef(trueScale)
   /** Meanwhile, where the picture slides to. Measured once the panels have moved. */
-  const flyingShift = useRef<Vector2 | null>(null)
+  const tripShift = useRef<Vector2 | null>(null)
   /** The body the camera travels with, and where that body was last frame. */
   const followed = useRef<{ id: BodyId | null; position: Vector3 }>({
     id: null,
@@ -68,11 +68,11 @@ export function CameraRig() {
     lastScale.current = trueScale
     // Where that body was drawn last, because the date may have jumped since then.
     const leaving = followed.current.position
-    if (flyingShift.current) {
+    if (tripShift.current) {
       // Look ahead as far as the next stop is, so that the view turns to it evenly.
       const distance = camera.position.distanceTo(shownPosition(useOrbital.getState().selectedId))
       camera.getWorldDirection(orbit.target).multiplyScalar(distance).add(camera.position)
-      flyingShift.current = null
+      tripShift.current = null
     }
     flight.current = {
       from: {
@@ -93,7 +93,7 @@ export function CameraRig() {
   // Turning a phone or resizing the window moves the panels, so centre again.
   useEffect(() => {
     if (flight.current) flight.current.to = null
-    flyingShift.current = null
+    tripShift.current = null
     shift.current.copy(getClearArea(size.width, size.height).shift)
     shiftPicture(camera, size.width, size.height, shift.current)
   }, [size, camera])
@@ -112,12 +112,12 @@ export function CameraRig() {
     const orbit = controls.current
     if (!orbit) return
 
-    // FreeFlight or LightTrip moves the camera. Only the slide of the picture is left to do here.
-    if (steered) {
+    // LightTrip moves the camera. Only the slide of the picture is left to do here.
+    if (travelling) {
       flight.current = null
       followed.current.id = null
       followed.current.position.set(0, 0, 0)
-      const goal = (flyingShift.current ??= getClearArea(size.width, size.height).shift)
+      const goal = (tripShift.current ??= getClearArea(size.width, size.height).shift)
       if (shift.current.distanceTo(goal) < 0.5) shift.current.copy(goal)
       else {
         shift.current.lerp(goal, 1 - Math.exp(-5 * Math.min(delta, LONGEST_FRAME_SECONDS)))
@@ -200,7 +200,7 @@ export function CameraRig() {
     <OrbitControls
       ref={controls}
       maxDistance={maxDistance()}
-      enabled={!steered}
+      enabled={!travelling}
       // Taking hold of the camera always wins over an ongoing flight.
       onStart={endFlight}
     />

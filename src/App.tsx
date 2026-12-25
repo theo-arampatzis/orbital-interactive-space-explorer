@@ -5,12 +5,12 @@ import { useOrbital } from './store'
 import { BodyList } from './ui/BodyList'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { FactsPanel } from './ui/FactsPanel'
-import { FlightPanel } from './ui/FlightPanel'
 import { Help } from './ui/Help'
 import { Loading } from './ui/Loading'
 import { Modes } from './ui/Modes'
 import { TimeControls } from './ui/TimeControls'
 import { Tools } from './ui/Tools'
+import { TripPanel } from './ui/TripPanel'
 
 export function App() {
   const select = useOrbital((state) => state.select)
@@ -37,7 +37,7 @@ export function App() {
         <BodyList />
         {/* Empty on purpose: the camera centres on this space. See lib/clearArea.ts. */}
         <div id={CLEAR_AREA_ID} />
-        <FlightPanel />
+        <TripPanel />
         <TimeControls />
         <FactsPanel />
         <Help />

@@ -7,7 +7,6 @@ import { CameraRig } from './CameraRig'
 import { Clock } from './Clock'
 import { DepthRange, MAP_RANGE } from './DepthRange'
 import { EclipseShade } from './eclipseShade'
-import { FreeFlight } from './FreeFlight'
 import { LightTrip } from './LightTrip'
 import { OnScreen } from './OnScreen'
 import { OrbitPath } from './OrbitPath'
@@ -20,7 +19,6 @@ import { Sun } from './Sun'
 /** The 3D viewport. Everything inside Canvas is Three.js, written as React. */
 export function SpaceScene() {
   const playing = useOrbital((state) => state.playing)
-  const flying = useOrbital((state) => state.flying)
   const tripTo = useOrbital((state) => state.tripTo)
   const trueScale = useOrbital((state) => state.trueScale)
   const stage = useRef<HTMLDivElement>(null)
@@ -44,7 +42,6 @@ export function SpaceScene() {
         <Redraw />
         <EclipseShade />
         <CameraRig />
-        {flying && <FreeFlight />}
         {tripTo && <LightTrip to={tripTo} />}
         <DepthRange />
 

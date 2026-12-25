@@ -150,46 +150,6 @@ test('compares two bodies', async ({ page }) => {
   await expect(dialog).toHaveCount(0)
 })
 
-test('flies freely, looks around and comes back', async ({ page, isMobile }) => {
-  await page.getByRole('button', { name: 'Pause' }).click()
-  await inList(page, 'Earth').click()
-  await expect(name(page, 'Moon')).toHaveAttribute('data-shown', 'true')
-  await atRest(page)
-  await page.getByRole('button', { name: 'Fly freely' }).click()
-  const flight = page.getByRole('region', { name: 'Flying' })
-  await expect(flight).toContainText('Near the Earth')
-  await expect(page.getByRole('region', { name: 'Facts' })).toHaveCount(0)
-
-  // Go backwards, away from the Earth, with the thumb stick or a key.
-  if (isMobile) {
-    const box = (await page.locator('.stick').boundingBox())!
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height)
-    await expect(flight).not.toContainText('the Earth')
-    await page.mouse.up()
-  } else {
-    await page.keyboard.down('s')
-    await expect(flight).not.toContainText('the Earth')
-    await page.keyboard.up('s')
-  }
-  await atRest(page)
-
-  // A drag that begins on a name turns the view. It is not a visit to that planet.
-  const box = (await name(page, 'Earth').boundingBox())!
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  await page.mouse.down()
-  await page.mouse.move(box.x + box.width / 2 - 60, box.y + 40, { steps: 4 })
-  await page.mouse.up()
-  await expect(flight).toBeVisible()
-  const moved = (await name(page, 'Earth').boundingBox())!
-  expect(moved.x).toBeLessThan(box.x - 20)
-
-  await flight.getByRole('button', { name: 'Stop flying' }).click()
-  await expect(flight).toHaveCount(0)
-  await expect(name(page, 'Neptune')).toHaveAttribute('data-shown', 'true')
-})
-
 test('travels at the speed of light at true scale', async ({ page }) => {
   await page.getByRole('button', { name: 'True scale' }).click()
   await expect(page.getByRole('region', { name: 'True scale' })).toBeVisible()
@@ -213,6 +173,9 @@ test('travels at the speed of light at true scale', async ({ page }) => {
   // Neptune is hours away. Arriving now still takes those hours on the clock.
   await inList(page, 'Neptune').click()
   await expect(trip).toContainText(/Light needs \d h/)
+  await page.getByRole('button', { name: 'Pause' }).click()
+  await expect(trip).toContainText('Time stands still')
+  await page.getByRole('button', { name: 'Play' }).click()
   await trip.getByRole('button', { name: 'Arrive now' }).click()
   await expect(page.getByRole('heading', { name: 'Neptune' })).toBeVisible()
 
@@ -223,20 +186,4 @@ test('travels at the speed of light at true scale', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Neptune' })).toBeVisible()
   await inList(page, 'Whole system').click()
   await expect(name(page, 'Jupiter')).toHaveAttribute('data-shown', 'true')
-})
-
-test('stands still at true scale while time does', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'The keyboard is for computers.')
-  await page.getByRole('button', { name: 'True scale' }).click()
-  await inList(page, 'Earth').click()
-  await page.getByRole('button', { name: 'Pause' }).click()
-  await atRest(page)
-  await page.getByRole('button', { name: 'Fly freely' }).click()
-  const flight = page.getByRole('region', { name: 'Flying' })
-  await expect(flight).toContainText('Time stands still')
-  await page.getByRole('button', { name: 'Play' }).click()
-  await page.keyboard.down('s')
-  await expect(flight).toContainText('the speed of light', { timeout: 30_000 })
-  await page.keyboard.up('s')
-  await expect(flight).toContainText('Standing still')
 })

@@ -1,11 +1,10 @@
 import { Line3, MathUtils, Vector2, Vector3 } from 'three'
 import { afterEach, describe, expect, it } from 'vitest'
-import { BODIES, MOONS, PLANETS, SUN, findBody, type Planet } from '../data/bodies'
+import { BODIES, MOONS, SUN, findBody, type Planet } from '../data/bodies'
 import { sharedAxisTilt } from '../lib/axis'
 import { setClock } from '../lib/clock'
 import { bodyRadius, planetPosition, sceneRadius, shownPosition } from '../lib/scale'
 import { viewOf } from './cameraView'
-import { carriedShare, reachAtTakeOff } from './steering'
 
 const desktop = { width: 1200, height: 730, shift: new Vector2() }
 const phone = { width: 366, height: 650, shift: new Vector2() }
@@ -66,16 +65,5 @@ describe('where the camera stands', () => {
     // Half of the width that a 45 degree camera sees at that distance, within the clear area.
     const seen = position.length() * Math.tan(MathUtils.degToRad(22.5)) * (phone.width / 844)
     expect(seen).toBeGreaterThan(orbit * 0.97)
-  })
-})
-
-describe('taking off from a visit', () => {
-  it('takes the camera along with every planet, also from far back on a phone with the facts open', () => {
-    const narrow = { width: 366, height: 250, shift: new Vector2() }
-    for (const { id, diameterKm } of PLANETS) {
-      const distance = viewOf(id, null, 844, narrow).position.length()
-      const reach = reachAtTakeOff(distance, sceneRadius(diameterKm))
-      expect(carriedShare(distance, reach), id).toBe(1)
-    }
   })
 })
