@@ -1,18 +1,23 @@
-import { Vector3 } from 'three'
+import { MathUtils, Vector3 } from 'three'
 import {
   PLANETS,
   findBody,
+  findPlace,
   moonsOf,
-  type BodyId,
   type Moon,
+  type Place,
+  type PlaceId,
   type Planet,
   type PlanetId,
-  type Star,
 } from '../data/bodies'
+import { findSmallWorld } from '../data/smallWorlds'
+import { findCraft, type Spacecraft } from '../data/spacecraft'
 import { meridianAngle, sharedAxisTilt, skyDirection } from './axis'
 import { LimitedTime, clock, steadyDays } from './clock'
 import { moonOrbitPole, moonVector } from './moon'
 import { KM_PER_AU, orbitPosition } from './orbit'
+import { smallWorldPosition } from './ovals'
+import { phaseOf, trackPlace } from './tracks'
 
 // At true scale the planets would be invisible specks: the Earth is about
 // 11,700 of its own diameters away from the Sun. So sizes and distances each get
@@ -39,8 +44,11 @@ export function sceneRadius(diameterKm: number): number {
 /** Real distance in au to distance from the Sun in scene units. The Earth is 16.5. */
 export function sceneDistance(distanceAu: number): number {
   if (trueScale) return distanceAu * KM_PER_AU
-  return 16.5 * distanceAu ** 0.42
+  return EARTH_DISTANCE * distanceAu ** DISTANCE_POWER
 }
+/** Also used by the program that places the asteroid belt. See scene/Belt.tsx. */
+export const EARTH_DISTANCE = 16.5
+export const DISTANCE_POWER = 0.42
 
 /** Moves a real place in au to its place in the scene. The direction stays exact. */
 export function compress(position: Vector3): Vector3 {
@@ -59,19 +67,31 @@ export function planetPosition(planet: Planet, days: number, result = new Vector
  */
 export function sceneMoonDistance(planet: Planet, distanceKm: number): number {
   if (trueScale) return distanceKm
-  const edgeKm = planet.ring?.outerRadiusKm ?? planet.diameterKm / 2
-  return edgeKm * planetScale(planet) * (distanceKm / edgeKm) ** 0.18
+  const edgeKm = edgeOf(planet)
+  return edgeKm * planetScale(planet) * (distanceKm / edgeKm) ** MOON_POWER
 }
+const MOON_POWER = 0.18
+
+/** How far a body reaches from its middle, in km, with its rings. */
+const edgeOf = (body: Place) =>
+  ('ring' in body && body.ring?.outerRadiusKm) || ('diameterKm' in body ? body.diameterKm / 2 : 0)
 
 /** Scene units per km on a planet. Its rings and moons have the same scale as the planet. */
 export function planetScale(planet: Planet): number {
   return sceneRadius(planet.diameterKm) / (planet.diameterKm / 2)
 }
 
-/** The radius of any body in the scene. Moons are in true proportion to their own planet. */
-export function bodyRadius(body: Star | Planet | Moon): number {
-  if (!('planetId' in body)) return sceneRadius(body.diameterKm)
-  return (body.diameterKm / 2) * planetScale(planetOf(body))
+/** On the map an asteroid is never smaller than this, or the camera could not get close enough. */
+const SMALLEST_WORLD = 0.09
+/** On the map every spacecraft is this large. */
+const CRAFT_RADIUS = 0.1
+
+/** The radius of anything in the scene. Moons are in true proportion to their own planet. */
+export function bodyRadius(body: Place): number {
+  if ('sizeM' in body) return trueScale ? body.sizeM / 2000 : CRAFT_RADIUS
+  if ('planetId' in body) return (body.diameterKm / 2) * planetScale(planetOf(body))
+  const radius = sceneRadius(body.diameterKm)
+  return trueScale || findBody(body.id) ? radius : Math.max(radius, SMALLEST_WORLD)
 }
 
 const planetOfMoon = new Map(
@@ -112,8 +132,87 @@ const moonTimes = new Map(
 )
 export const moonDays = (planetId: PlanetId) => moonTimes.get(planetId)!.days
 
-/** Where any body is drawn now. The Sun, and the whole system, stay at the centre. */
-export function shownPosition(id: BodyId | null, result = new Vector3()): Vector3 {
+/** Where anything but a spacecraft or a moon really is, in au from the Sun. */
+function realPosition(id: PlaceId, days: number, result: Vector3): Vector3 {
+  const world = findSmallWorld(id)
+  if (world) return smallWorldPosition(world, days, result)
+  const body = findBody(id)
+  return body && 'orbit' in body ? orbitPosition((body as Planet).orbit, days, result) : result.set(0, 0, 0)
+}
+
+/** Just above a planet, a craft is drawn this many radii from its middle. Farther out, it goes up slowly. */
+const CRAFT_GAP = 1.2
+const CRAFT_POWER = 0.07
+
+/** The place of a spacecraft by the scale of the map alone. Good from afar, where the bends would only distract. */
+export function craftPlainPosition(craft: Spacecraft, days: number, result = new Vector3()): Vector3 {
+  const { around, km } = trackPlace(craft, days)
+  realPosition(around, days, host)
+  return compress(result.copy(km).divideScalar(KM_PER_AU).add(host))
+}
+
+const real = new Vector3()
+const host = new Vector3()
+const offset = new Vector3()
+
+/**
+ * Where a spacecraft is drawn. At true scale that is simply where it is. The map draws planets
+ * hundreds of times too large, so a craft that flies past one would vanish inside it. Near the
+ * bodies it visits, it is therefore moved outwards, by a scale like that of the moons but a stronger
+ * one, so that its path bends as little as possible. Its direction from the planet stays the real one.
+ */
+export function craftPosition(craft: Spacecraft, days: number, result = new Vector3()): Vector3 {
+  const { around, km } = trackPlace(craft, days)
+  realPosition(around, days, host)
+  if (trueScale) return result.copy(host).multiplyScalar(KM_PER_AU).add(km)
+
+  real.copy(km).divideScalar(KM_PER_AU).add(host)
+  compress(result.copy(real))
+  for (const id of craft.visits) {
+    realPosition(id, days, host)
+    const body = findPlace(id)!
+    const edgeKm = edgeOf(body)
+    const edge = edgeKm * (bodyRadius(body) / ('diameterKm' in body ? body.diameterKm / 2 : 1))
+    // Kilometres are more exact when they are measured from the body itself.
+    if (id === around) offset.copy(km)
+    else offset.copy(real).sub(host).multiplyScalar(KM_PER_AU)
+    const distanceKm = offset.length()
+    // From here on out the map itself keeps the two far enough apart, even towards the Sun,
+    // where it squeezes the space around a planet the most.
+    const perKm = (DISTANCE_POWER * sceneDistance(host.length())) / (host.length() * KM_PER_AU)
+    const clearKm = ((edge * CRAFT_GAP) / (perKm * edgeKm ** CRAFT_POWER)) ** (1 / (1 - CRAFT_POWER))
+    if (distanceKm > clearKm) continue
+    const near = 1 - MathUtils.smoothstep(distanceKm, clearKm / 2, clearKm)
+    const drawn = Math.max(edge * CRAFT_GAP * (distanceKm / edgeKm) ** CRAFT_POWER, edge + CRAFT_RADIUS * 1.6)
+    return result.lerp(offset.setLength(drawn).add(compress(host)), near)
+  }
+  return result
+}
+
+/** How far a craft really is from the Sun and the Earth. Also fills in its real place in km. */
+export function craftDistances(craft: Spacecraft, days: number, result: Vector3) {
+  const { around, km } = trackPlace(craft, days)
+  realPosition(around, days, result).multiplyScalar(KM_PER_AU).add(km)
+  const earth = realPosition('earth', days, host).multiplyScalar(KM_PER_AU)
+  return { sunKm: result.length(), earthKm: result.distanceTo(earth) }
+}
+
+/** Where a spacecraft is before its launch and after its end: at this body. Otherwise null. */
+export function craftHost(craft: Spacecraft, days: number): PlaceId | null {
+  const phase = phaseOf(craft, days)
+  if (phase === 'flying') return null
+  return phase === 'waiting' ? 'earth' : (craft.endsAt ?? null)
+}
+
+/** Where anything is drawn now. The Sun, and the whole system, stay at the centre. */
+export function shownPosition(id: PlaceId | null, result = new Vector3()): Vector3 {
+  const craft = findCraft(id)
+  if (craft) {
+    const at = craftHost(craft, clock.days)
+    return at ? shownPosition(at, result) : craftPosition(craft, clock.days, result)
+  }
+  const world = findSmallWorld(id)
+  if (world) return compress(smallWorldPosition(world, clock.days, result))
   const body = findBody(id)
   if (!body || body.id === 'sun') return result.set(0, 0, 0)
   if (!('planetId' in body)) return planetPosition(body as Planet, clock.days, result)

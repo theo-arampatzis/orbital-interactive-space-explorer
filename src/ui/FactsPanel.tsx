@@ -1,17 +1,22 @@
 import { useEffect, useRef } from 'react'
-import { BODIES, moonsOf, type Moon, type Planet } from '../data/bodies'
+import { BODIES, moonsOf, type Moon, type Place, type Planet } from '../data/bodies'
+import { SMALL_WORLDS, findSmallWorld } from '../data/smallWorlds'
+import { SPACECRAFT, findCraft } from '../data/spacecraft'
 import { comparedToEarth, formatNumber, formatOrbit, formatRange, formatRotation } from '../lib/format'
 import { stillPreferred, useOrbital } from '../store'
+import { CraftPanel } from './CraftPanel'
 import { EclipsePanel } from './EclipsePanel'
 import { Figure } from './Figure'
+import { SmallWorldPanel } from './SmallWorldPanel'
+
+/** The lists that the buttons for the previous and next place go through. */
+const LISTS: Place[][] = [BODIES, SMALL_WORLDS, SPACECRAFT]
 
 /** Everything the app knows about the selected body, and the way to the next one. */
 export function FactsPanel() {
   const selectedId = useOrbital((state) => state.selectedId)
   const eclipse = useOrbital((state) => state.eclipse)
   const select = useOrbital((state) => state.select)
-  const trueScale = useOrbital((state) => state.trueScale)
-  const arrived = useOrbital((state) => state.arrived)
   const panel = useRef<HTMLElement>(null)
 
   // A new body starts at the top, even if the last one was scrolled down.
@@ -19,20 +24,54 @@ export function FactsPanel() {
     panel.current?.scrollTo(0, 0)
   }, [selectedId])
 
-  const index = BODIES.findIndex((b) => b.id === selectedId)
-  const body = BODIES[index]
   if (eclipse) return <EclipsePanel key={eclipse.peak} eclipse={eclipse} />
-  if (!body) return null
+  if (!selectedId) return null
 
+  const list = LISTS.find((places) => places.some(({ id }) => id === selectedId))!
+  const index = list.findIndex(({ id }) => id === selectedId)
+  const previous = list[index - 1]
+  const next = list[index + 1]
+  const world = findSmallWorld(selectedId)
+  const craft = findCraft(selectedId)
+
+  return (
+    <section className="facts panel" ref={panel} aria-label="Facts">
+      {craft ? (
+        <CraftPanel craft={craft} />
+      ) : world ? (
+        <SmallWorldPanel world={world} />
+      ) : (
+        <BodyFacts body={BODIES[index]} />
+      )}
+
+      <div className="facts-steps">
+        {previous && (
+          <button type="button" className="outlined" onClick={() => select(previous.id)}>
+            <span aria-hidden="true">‹</span> {previous.name}
+          </button>
+        )}
+        {next && (
+          <button type="button" className="outlined next" onClick={() => select(next.id)}>
+            {next.name} <span aria-hidden="true">›</span>
+          </button>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/** The facts of the Sun, a planet or a moon. */
+function BodyFacts({ body }: { body: (typeof BODIES)[number] }) {
+  const select = useOrbital((state) => state.select)
+  const trueScale = useOrbital((state) => state.trueScale)
+  const arrived = useOrbital((state) => state.arrived)
   const planet = 'orbit' in body ? (body as Planet) : null
   const moon = 'planetId' in body ? (body as Moon) : null
   const shownMoons = moonsOf(body.id).length
   const isEarth = body.id === 'earth'
-  const previous = BODIES[index - 1]
-  const next = BODIES[index + 1]
 
   return (
-    <section className="facts panel" ref={panel} aria-label="Facts">
+    <>
       <div className="facts-title">
         {/* Screen readers announce the name when the selection changes. */}
         <div aria-live="polite">
@@ -116,19 +155,6 @@ export function FactsPanel() {
           <li key={fact}>{fact}</li>
         ))}
       </ul>
-
-      <div className="facts-steps">
-        {previous && (
-          <button type="button" className="outlined" onClick={() => select(previous.id)}>
-            <span aria-hidden="true">‹</span> {previous.name}
-          </button>
-        )}
-        {next && (
-          <button type="button" className="outlined next" onClick={() => select(next.id)}>
-            {next.name} <span aria-hidden="true">›</span>
-          </button>
-        )}
-      </div>
-    </section>
+    </>
   )
 }

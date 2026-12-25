@@ -1,6 +1,6 @@
 # Orbital, interactive space explorer
 
-An interactive 3D view of the Sun, its eight planets and their largest moons, in the style of a
+An interactive 3D view of the Sun, its eight planets, their largest moons, asteroids and spacecraft, in the style of a
 scientific instrument. Built with React, TypeScript, Three.js (through React
 Three Fiber), Zustand and Vite.
 
@@ -11,11 +11,11 @@ itself after each merge into `main` ([how](.github/workflows/publish.yml)).
 
 ![Saturn with its rings, and its facts beside it](docs/images/saturn.jpg)
 
-**Status: milestones 1 to 4 of 6 are done, and so is most of 6, the polish.** The planets follow their real oval
+**Status: milestones 1 to 5 of 6 are done, and so is most of 6, the polish.** The planets follow their real oval
 orbits, with the eight largest moons around them. You can watch any solar or lunar
 eclipse, and compare two bodies at their true sizes. You can also pause time, change its
-speed or go to a date, and travel at the speed of light at true scale. The layout adapts to phones. Spacecraft and asteroids are
-milestone 5.
+speed or go to a date, and travel at the speed of light at true scale. Follow eight spacecraft, from
+Voyager to Europa Clipper, through every step of their missions, and visit asteroids and Pluto. The layout adapts to phones.
 
 ## Run it on your computer
 
@@ -47,6 +47,8 @@ size. The first time, run `npx playwright install chromium` before it.
 | Return to the whole system | **Whole system** in the list, **Close**, or Esc | **Whole system** in the list, or **Close** |
 | See real sizes and distances | **True scale** | The same |
 | Travel at the speed of light | In **True scale**, visit a body and then pick another | The same |
+| See asteroids and Pluto | **Asteroids**, then pick one in the list | The same |
+| Follow a spacecraft | **Spacecraft**, then pick one. Pick a moment in its timeline, or **Play the whole mission** | The same |
 | Watch an eclipse | **Eclipses**, then pick one | The same |
 | Compare two bodies | **Compare** | The same |
 | Pause or play time | The button at the left of the time bar | The same |
@@ -89,6 +91,10 @@ The figures in the panel are the real ones, and **Compare** shows true sizes.
 | Eclipse dates, types and shadows | Worked out from real sizes and distances. Within 2 minutes of NASA's times for 2021 to 2030 |
 | The Moon's distance during an eclipse | **Not real.** It is drawn far too close, so the picture alone would give the wrong shadow |
 | Brightness of the red Moon | **Not real.** It is drawn brighter, so that you can see it |
+| Paths of the spacecraft | Real, from JPL. After today they are JPL's plan |
+| Orbits of asteroids and Pluto, and the dots of the belt | Real, from JPL. The belt has about 2,000 of the largest |
+| Shapes of the spacecraft and small asteroids | **Sketches**, in the right size at true scale |
+| Spacecraft near a planet, in the main view | **Moved outwards**, or they would vanish inside the enlarged planet. True scale does not do this |
 | Stars | **Not real**, but the band of the Milky Way is where it should be |
 | Glow of the air around Venus, Earth and Mars | **Not real.** It is much thicker than the air is |
 | Sizes and distances in the main view | **Compressed**, see above |
@@ -132,9 +138,13 @@ about frames per second on a real device.
 - Facts: NASA's page for each body, such as [Mars](https://science.nasa.gov/mars/facts/)
 - Planet orbits: [NASA JPL](https://ssd.jpl.nasa.gov/planets/approx_pos.html)
 - Axes, and places of the moons: the IAU's figures, in [NASA's constants file](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc)
+- Paths of spacecraft, orbits of asteroids and Pluto: NASA/JPL-Caltech, [Horizons](https://ssd.jpl.nasa.gov/horizons/)
+  and the [Small-Body Database](https://ssd.jpl.nasa.gov/tools/sbdb_query.html), saved in December 2026 by [this script](scripts/fetch-jpl.mjs)
+- Missions: NASA's page for each, such as [Voyager](https://science.nasa.gov/mission/voyager/)
+- Asteroid figures: [NASA Asteroid Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/asteroidfact.html)
 - Moon sizes and distances: [NASA JPL](https://ssd.jpl.nasa.gov/sats/phys_par/)
 - Our Moon's place: Jean Meeus, *Astronomical Algorithms*, chapter 47
 - Eclipses to check against: [NASA, solar](https://eclipse.gsfc.nasa.gov/SEdecade/SEdecade2021.html)
   and [lunar](https://eclipse.gsfc.nasa.gov/LEdecade/LEdecade2021.html), by Fred Espenak
-- Surface maps: NASA, JPL, USGS, Lunar and Planetary Institute, Space Science Institute, Solar System Scope, Shady Tex and NestaEric, some under
+- Surface maps: NASA, JPL, USGS, UCLA, MPS, DLR, IDA, Johns Hopkins APL, Southwest Research Institute, Lunar and Planetary Institute, Space Science Institute, Solar System Scope, Shady Tex and NestaEric, some under
   CC BY 4.0. See the [full credits](src/assets/textures/CREDITS.md).

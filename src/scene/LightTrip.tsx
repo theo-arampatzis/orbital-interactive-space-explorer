@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { Matrix4, Quaternion, Vector3 } from 'three'
-import type { BodyId } from '../data/bodies'
+import type { PlaceId } from '../data/bodies'
 import { getClearArea } from '../lib/clearArea'
 import { clock, setClock } from '../lib/clock'
 import { LIGHT_KM_PER_SECOND, lightDays, lightReach, ship } from '../lib/light'
@@ -31,7 +31,7 @@ const matrix = new Matrix4()
 const facing = new Quaternion()
 
 /** The trip to a body at true scale: at the speed of light, and slower near the ground. */
-export function LightTrip({ to }: { to: BodyId }) {
+export function LightTrip({ to }: { to: PlaceId }) {
   const camera = useThree((state) => state.camera)
   const size = useThree((state) => state.size)
   /** Where the body was in the last frame, and where to stand, measured from it. */

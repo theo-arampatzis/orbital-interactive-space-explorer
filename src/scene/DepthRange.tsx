@@ -16,6 +16,8 @@ const nearest: Nearest = { id: null, position: new Vector3(), radius: 0, distanc
  * Draws nothing. The graphics card can tell what is in front of what only if the nearest thing it
  * draws is not much too near. At true scale one fixed setting cannot do for both a moon below you
  * and Neptune far away. So this sets it again in each frame, to a part of the way to the ground.
+ * Spacecraft are so small that they would spoil it for the planet behind them, so they are left out
+ * here, and CraftModel.tsx takes care of them.
  */
 export function DepthRange() {
   const camera = useThree((state) => state.camera) as PerspectiveCamera
@@ -29,8 +31,8 @@ export function DepthRange() {
 
   useFrame(() => {
     if (!trueScale) return
-    const { distance } = findNearest(camera.position, nearest)
-    camera.near = Number.isFinite(distance) ? Math.max(distance * 0.3, 0.1) : 1
+    const { distance } = findNearest(camera.position, nearest, false)
+    camera.near = Number.isFinite(distance) ? Math.max(distance * 0.3, 0.01) : 1
     camera.far = FAR_KM
     camera.updateProjectionMatrix()
   }, FRAME_ORDER.depth)

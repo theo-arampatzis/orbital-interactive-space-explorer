@@ -1,6 +1,6 @@
 import { invalidate } from '@react-three/fiber'
 import { useEffect, useState } from 'react'
-import { findBody } from '../data/bodies'
+import { findPlace } from '../data/bodies'
 import { formatDuration, formatSpeed, inSentence } from '../lib/format'
 import { LIGHT_KM_PER_SECOND, ship } from '../lib/light'
 import { useOrbital } from '../store'
@@ -27,7 +27,7 @@ function Speed({ kmPerSecond }: { kmPerSecond: number }) {
 }
 
 function Travelling() {
-  const goal = useOrbital((state) => findBody(state.tripTo))
+  const goal = useOrbital((state) => findPlace(state.tripTo))
   const { kmPerSecond, kmToGo } = useShip()
 
   function hurry() {

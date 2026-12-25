@@ -187,3 +187,45 @@ test('travels at the speed of light at true scale', async ({ page }) => {
   await inList(page, 'Whole system').click()
   await expect(name(page, 'Jupiter')).toHaveAttribute('data-shown', 'true')
 })
+
+test('shows the asteroids and visits one', async ({ page }) => {
+  await page.getByRole('button', { name: 'Asteroids' }).click()
+  await expect(name(page, 'Pluto')).toHaveAttribute('data-shown', 'true')
+  await inList(page, 'Eros').click()
+  await expect(page.getByRole('heading', { name: 'Eros' })).toBeVisible()
+  // Taking the asteroids away also leaves the one that was on show.
+  await page.getByRole('button', { name: 'Asteroids' }).click()
+  await expect(page.getByRole('region', { name: 'Facts' })).toHaveCount(0)
+  await expect(name(page, 'Eros')).toHaveCount(0)
+})
+
+test('goes through the mission of a spacecraft', async ({ page }) => {
+  await page.getByRole('button', { name: 'Spacecraft' }).click()
+  await inList(page, 'Voyager 2').click()
+  const facts = page.getByRole('region', { name: 'Facts' })
+  await facts.getByRole('button', { name: /Flies past Neptune/ }).click()
+  await expect(page.getByLabel('Simulated date')).toHaveValue('1989-08-25')
+  await expect(facts.getByRole('button', { name: /Flies past Neptune/ })).toHaveAttribute('aria-current', 'step')
+  await expect(name(page, 'Voyager 2')).toHaveAttribute('data-shown', 'true')
+  await expect(name(page, 'Neptune')).toHaveAttribute('data-shown', 'true')
+  await atRest(page)
+
+  // The same moment at true scale, and back to the map to see all of it.
+  await page.getByRole('button', { name: 'True scale' }).click()
+  await expect(facts).toContainText('It has its real size here')
+  await facts.getByRole('button', { name: 'Play the whole mission' }).click()
+  await expect(page.getByRole('button', { name: 'True scale' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
+  await facts.getByRole('button', { name: 'Go to the spacecraft' }).click()
+  await expect(facts.getByRole('button', { name: 'Play the whole mission' })).toBeVisible()
+})
+
+test('says so when a mission is over', async ({ page }) => {
+  await page.getByRole('button', { name: 'Spacecraft' }).click()
+  await inList(page, 'Cassini').click()
+  await expect(page.getByRole('region', { name: 'Facts' })).toContainText('Its mission ended on 15 September 2017')
+  // Before the launch it is not there either.
+  await page.getByLabel('Simulated date').fill('1990-01-01')
+  await expect(page.getByRole('region', { name: 'Facts' })).toContainText('still on the Earth')
+  await expect(name(page, 'Cassini')).toHaveAttribute('data-shown', 'false')
+})
