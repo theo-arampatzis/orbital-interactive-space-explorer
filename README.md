@@ -4,6 +4,9 @@ An interactive 3D view of the Sun and its eight planets, in the style of a
 scientific instrument. Built with React, TypeScript, Three.js (through React
 Three Fiber), Zustand and Vite.
 
+**[Open the live site](https://theo-arampatzis.github.io/orbital-interactive-space-explorer/)**. It updates by
+itself after each merge into `main` ([how](.github/workflows/publish.yml)).
+
 **Status: milestone 2 of 6, Exploration UI.** Pick the Sun or any planet from the
 list, or in the 3D view, to fly to it and read its figures and a few facts. The
 layout adapts to phones. The planets do not move yet. That is milestone 3.
