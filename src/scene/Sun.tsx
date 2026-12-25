@@ -42,16 +42,16 @@ export function Sun() {
         <group quaternion={tilt}>
           <Spin axis={SUN.axis}>
             <mesh>
-              <sphereGeometry args={[radius, 64, 32]} />
+              <sphereGeometry args={[radius, 128, 64]} />
               <meshBasicMaterial map={map} />
             </mesh>
           </Spin>
         </group>
+        {/* raycast is off so the glow never catches a click meant for a planet. */}
+        <sprite scale={radius * 4.6} raycast={() => null}>
+          <spriteMaterial map={glow} blending={AdditiveBlending} depthWrite={false} />
+        </sprite>
       </SelectableBody>
-      {/* raycast is off so the glow never catches a click meant for a planet. */}
-      <sprite scale={radius * 4.6} raycast={() => null}>
-        <spriteMaterial map={glow} blending={AdditiveBlending} depthWrite={false} />
-      </sprite>
     </>
   )
 }

@@ -51,7 +51,7 @@ export function Planet({ planet }: { planet: PlanetData }) {
         <group quaternion={tilt}>
           <Spin axis={planet.axis}>
             <mesh>
-              <sphereGeometry args={[radius, 64, 32]} />
+              <sphereGeometry args={[radius, 128, 64]} />
               <meshStandardMaterial map={map} roughness={1} {...(planet.id === 'earth' && earthShade)} />
             </mesh>
           </Spin>

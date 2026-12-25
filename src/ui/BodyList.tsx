@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react'
-import { BODIES, planetIdOf } from '../data/bodies'
-import { useOrbital } from '../store'
+import { BODIES } from '../data/bodies'
+import { openPlanetId, useOrbital } from '../store'
 
 /** The list of bodies: a sidebar on a wide screen, a row to swipe on a phone. */
 export function BodyList() {
   const selectedId = useOrbital((state) => state.selectedId)
+  const tripTo = useOrbital((state) => state.tripTo)
   const select = useOrbital((state) => state.select)
   // Moons join the list while their planet, or one of them, is selected.
-  const openId = planetIdOf(selectedId)
+  const openId = useOrbital(openPlanetId)
   const shown = BODIES.filter((body) => !('planetId' in body) || body.planetId === openId)
   const list = useRef<HTMLUListElement>(null)
 
@@ -16,7 +17,7 @@ export function BodyList() {
     list.current
       ?.querySelector('[aria-current]')
       ?.scrollIntoView({ block: 'nearest', inline: 'center' })
-  }, [selectedId])
+  }, [selectedId, tripTo])
 
   return (
     <nav className="bodies panel" aria-label="Sun, planets and moons">
@@ -24,7 +25,7 @@ export function BodyList() {
         <li>
           <button
             type="button"
-            aria-current={selectedId === null || undefined}
+            aria-current={(selectedId === null && tripTo === null) || undefined}
             onClick={() => select(null)}
           >
             Whole system
@@ -34,7 +35,7 @@ export function BodyList() {
           <li key={body.id} className={'planetId' in body ? 'moon' : undefined}>
             <button
               type="button"
-              aria-current={selectedId === body.id || undefined}
+              aria-current={selectedId === body.id || tripTo === body.id || undefined}
               onClick={() => select(body.id)}
             >
               {/* The same surface map that is wrapped around the 3D sphere. */}

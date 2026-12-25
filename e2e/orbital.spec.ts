@@ -36,6 +36,16 @@ const inList = (page: Page, text: string) =>
   page.getByRole('navigation').getByRole('button', { name: text, exact: true })
 const draws = (page: Page) => page.evaluate(() => (window as unknown as { draws: number }).draws)
 
+/** While paused, waits until the camera stands still. From then on nothing is drawn. */
+const atRest = (page: Page) =>
+  expect
+    .poll(async () => {
+      const before = await draws(page)
+      await page.waitForTimeout(1000)
+      return (await draws(page)) - before
+    })
+    .toBe(0)
+
 test('opens without a loading message or anything cut off', async ({ page }) => {
   await expect(page.locator('.loading')).toHaveText('')
   const tooWide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
@@ -67,14 +77,7 @@ test('visits a planet by its name and by its ball in the 3D view', async ({ page
 
   await inList(page, 'Whole system').click()
   await expect(page.getByRole('region', { name: 'Facts' })).toHaveCount(0)
-  // Wait for the end of the flight: from then on nothing is drawn.
-  await expect
-    .poll(async () => {
-      const before = await draws(page)
-      await page.waitForTimeout(400)
-      return (await draws(page)) - before
-    })
-    .toBe(0)
+  await atRest(page)
   await press('Saturn', 10)
   await expect(page.getByRole('heading', { name: 'Saturn' })).toBeVisible()
 })
@@ -145,4 +148,42 @@ test('compares two bodies', async ({ page }) => {
   await expect(dialog).toContainText('The Earth is 3.67 times as wide as the Moon')
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
+})
+
+test('travels at the speed of light at true scale', async ({ page }) => {
+  await page.getByRole('button', { name: 'True scale' }).click()
+  await expect(page.getByRole('region', { name: 'True scale' })).toBeVisible()
+  // From the view of everything, the camera goes straight to the Earth.
+  await inList(page, 'Earth').click()
+  await expect(page.getByRole('heading', { name: 'Earth' })).toBeVisible()
+  // The hint appears when the camera has arrived. A choice before that is not a trip.
+  const hint = page.getByText('Pick another body to travel there')
+  await expect(hint).toBeVisible()
+
+  // From there to Mars it is a trip.
+  await inList(page, 'Mars').click()
+  const trip = page.getByRole('region', { name: 'Travelling' })
+  await expect(trip).toContainText('Travelling to Mars')
+  await expect(trip).toContainText('At the speed of light')
+  await expect(page.getByRole('heading', { name: 'Mars' })).toBeVisible({ timeout: 45_000 })
+  await expect(trip).toHaveCount(0)
+
+  await expect(hint).toBeVisible()
+
+  // Neptune is hours away. Arriving now still takes those hours on the clock.
+  await inList(page, 'Neptune').click()
+  await expect(trip).toContainText(/Light needs \d h/)
+  await page.getByRole('button', { name: 'Pause' }).click()
+  await expect(trip).toContainText('Time stands still')
+  await page.getByRole('button', { name: 'Play' }).click()
+  await trip.getByRole('button', { name: 'Arrive now' }).click()
+  await expect(page.getByRole('heading', { name: 'Neptune' })).toBeVisible()
+
+  // Paused, it is as still as the map is.
+  await page.getByRole('button', { name: 'Pause' }).click()
+  await atRest(page)
+  await page.getByRole('button', { name: 'True scale' }).click()
+  await expect(page.getByRole('heading', { name: 'Neptune' })).toBeVisible()
+  await inList(page, 'Whole system').click()
+  await expect(name(page, 'Jupiter')).toHaveAttribute('data-shown', 'true')
 })

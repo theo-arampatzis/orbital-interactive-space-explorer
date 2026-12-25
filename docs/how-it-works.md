@@ -106,13 +106,24 @@ gives you where the moon is.
 
 ### `lib/scale.ts`: from kilometres to scene units
 
-True proportions would make the planets invisible, so distances and sizes are each compressed
-by raising them to a power below 1. Jupiter is 11 times as wide as the Earth in reality
+On the normal map, true proportions would make the planets invisible, so distances and sizes are each
+compressed by raising them to a power below 1. Jupiter is 11 times as wide as the Earth in reality
 and about 3 times here. Only the length changes. The direction from the Sun stays exact.
 
 Moons have true proportions next to their own planet, but their distance is squeezed even more.
 At a milder scale our Moon would run into Venus. A test checks that no moon can touch
 a neighbouring planet.
+
+**True scale** is a switch in the same file. When it is on, each function gives back the real
+number, and one unit is one kilometre. The planets, moons, orbits and camera all ask this file, so
+hardly anything else has to know about it. After a switch the whole 3D scene is built again.
+
+### `lib/light.ts`: the speed of light
+
+Light goes 299,792 km in a second, and at true scale nothing goes faster. So a trip to
+Neptune takes about four hours. To see it in less, you let *time* run faster, not the ship. At
+10 minutes per second those four hours pass in under half a minute, and the date moves on by
+four hours. "Arrive now" is honest too: it moves the clock on by the rest of the trip.
 
 ### `lib/eclipses.ts`: when a shadow lands
 
@@ -268,6 +279,33 @@ To centre a planet between the panels, it slides the finished picture with
 `setViewOffset`. Turning the camera instead would leave the planet off its axis,
 and it would swing about when you rotate the view.
 
+### `scene/LightTrip.tsx`: the trip at true scale
+
+In each frame it moves the camera towards the body, at the lowest of three speeds: the speed of light, a
+speed that suits the distance to the nearest ground, and one that suits the way still to go. So it
+leaves gently, is as fast as light in between, and slows down in time. `steerPast` bends the way
+around a body in between, such as the Sun. The goal moves during the trip, so the course is set again
+in each frame.
+
+In the view of everything you are looking at a map, not standing somewhere. So from there the camera
+simply zooms in. `zoomBetween` gets nearer by the same *factor* in each moment, such as ten times nearer
+and then ten times again. In equal steps the planet would be a dot until the very last frame.
+
+### Big numbers without shaking
+
+At true scale Neptune is 4,500,000,000 km from the Sun, and the camera may be right beside
+it. A graphics card works with about seven digits, which is not enough for both, and the picture would
+shake. Four things prevent that:
+
+- Three.js works out where things are *next to the camera* on the processor, with about 16 digits. Only
+  that small result goes to the graphics card.
+- `Atmosphere` used to measure from the Sun. Now it measures from the camera too.
+- `orbitOutlineFrom` measures an orbit line from the planet, not from the Sun. Its points crowd
+  together near the planet, because a straight piece of a coarser line would miss the planet by many
+  times its own width.
+- `DepthRange` changes the nearest distance that the camera draws, in every frame. The card has limited
+  steps to tell what is in front of what, and this puts them where they are needed.
+
 ### `scene/OrbitPath.tsx`: the orbit lines
 
 Points along each oval, joined up. Look at Mercury and Mars: the Sun is clearly not in the
@@ -357,7 +395,16 @@ is a plain object that the 3D code reads directly.
 At 1000 times real time the Earth still needs almost nine hours for one orbit. Simulated
 time per second gives motion you can see, and says what you are looking at.
 
-**Why is the picture not to scale?**
+**How does it handle true scale?**
+See "Big numbers without shaking" above. In short: do the large sums on the processor, and give the graphics card
+only small numbers, measured from the camera.
+
+**Can I travel faster than light?**
+No, but you can let time run faster. The app leaves out what Einstein found: on a real ship near the speed of
+light, less time would pass on board than on the Earth, and the sky would look squeezed and coloured. The date
+shows the time on the Earth.
+
+**Why is the normal picture not to scale?**
 See `lib/scale.ts` above. It is a deliberate trade: correct order and readable
 view, in exchange for true proportions. The panel always shows the real figures.
 

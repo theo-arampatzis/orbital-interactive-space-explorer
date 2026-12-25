@@ -4,8 +4,6 @@ import { BufferAttribute, BufferGeometry, Color, Quaternion, Vector3 } from 'thr
 import { skyDirection } from '../lib/axis'
 
 const COUNT = 8000
-/** Farther than the camera can ever go, but nearer than the farthest thing it draws. */
-const DISTANCE = 1000
 /** The part of the stars that belongs to the band of the Milky Way. */
 const IN_BAND = 0.45
 
@@ -17,7 +15,10 @@ const vertexShader = /* glsl */ `
   void main() {
     vTint = tint;
     gl_PointSize = size * pixelRatio;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    // Only the turn of the camera counts, not its place, so no flight gets nearer to a star.
+    gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0);
+    // As deep as the picture goes, so everything else is in front.
+    gl_Position.z = gl_Position.w;
   }
 `
 
@@ -57,7 +58,7 @@ function createStars(): BufferGeometry {
     const angle = random() * Math.PI * 2
     const flat = Math.sqrt(1 - height * height)
     place.set(flat * Math.cos(angle), height, flat * Math.sin(angle)).applyQuaternion(band)
-    place.multiplyScalar(DISTANCE).toArray(positions, i * 3)
+    place.toArray(positions, i * 3)
 
     // Many faint stars and a few bright ones, as in the real sky.
     const bright = random() ** (inBand ? 9 : 5)

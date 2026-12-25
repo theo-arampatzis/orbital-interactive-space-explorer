@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { findBody, type Planet } from '../data/bodies'
-import { comparedToEarth, formatOrbit, formatPlace, formatRange, formatRotation, inSentence } from './format'
+import {
+  comparedToEarth,
+  formatDuration,
+  formatOrbit,
+  formatPlace,
+  formatRange,
+  formatRotation,
+  formatSpeed,
+  inSentence,
+} from './format'
 
 describe('text for people', () => {
   it('picks a unit that suits the length', () => {
@@ -21,5 +30,20 @@ describe('text for people', () => {
     expect(formatPlace(-32, 49)).toBe('32° S, 49° E')
     expect(inSentence(findBody('moon')!)).toBe('the Moon')
     expect(inSentence(findBody('mars')!)).toBe('Mars')
+  })
+})
+
+describe('trips', () => {
+  it('writes how long light needs', () => {
+    expect(formatDuration(1.28)).toBe('1.3 s')
+    expect(formatDuration(499)).toBe('8 min 19 s')
+    expect(formatDuration(59.7)).toBe('1 min 0 s')
+    expect(formatDuration(15_000)).toBe('4 h 10 min')
+  })
+
+  it('writes a speed next to light, or in km', () => {
+    expect(formatSpeed(299_792.458)).toBe('the speed of light')
+    expect(formatSpeed(150_000)).toBe('50% of the speed of light')
+    expect(formatSpeed(30)).toBe('30 km per second')
   })
 })

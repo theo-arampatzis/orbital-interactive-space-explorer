@@ -14,8 +14,13 @@ export function Help() {
             name, planet or moon to visit it.
           </p>
           <p>
-            Sizes and distances are compressed to fit the view, and far planets are drawn larger so
-            that you can find them. The figures are the real ones. Planets and moons are where they
+            <b>True scale</b> shows everything at its real size and distance. From one body to
+            another you then travel at the speed of light. The time bar sets how fast time runs, so
+            also how long that takes to watch.
+          </p>
+          <p>
+            In the normal view, sizes and distances are compressed to fit, and far planets are drawn
+            larger so that you can find them. The figures are the real ones. Planets and moons are where they
             really are on the date, to within a few degrees. At high speeds spins and fast moons are
             slowed down so you can see them. Eclipse shadows are worked out from real sizes and
             distances, not from this view.

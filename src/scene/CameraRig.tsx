@@ -1,15 +1,18 @@
 import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef, type ComponentRef } from 'react'
-import { MathUtils, PerspectiveCamera, Vector2, Vector3 } from 'three'
+import { MathUtils, Matrix4, PerspectiveCamera, Quaternion, Vector2, Vector3 } from 'three'
 import type { BodyId } from '../data/bodies'
 import { getClearArea } from '../lib/clearArea'
 import { shownPosition } from '../lib/scale'
 import { useOrbital } from '../store'
-import { MAX_DISTANCE, viewOf, type View } from './cameraView'
+import { maxDistance, viewOf, type View } from './cameraView'
 import { FRAME_ORDER } from './frameOrder'
+import { zoomBetween } from './steering'
 
 const FLIGHT_SECONDS = 1.8
+/** Someone who takes hold of the camera after this part of a flight has arrived all the same. */
+const ALMOST_THERE = 0.85
 /** After a pause in drawing the first frame would seem very long, and skip part of the flight. */
 const LONGEST_FRAME_SECONDS = 0.1
 
@@ -20,6 +23,9 @@ const scratch = {
   toBody: new Vector3(),
   fromPoint: new Vector3(),
   toPoint: new Vector3(),
+  pivot: new Vector3(),
+  matrix: new Matrix4(),
+  turn: new Quaternion(),
 }
 
 /** Slides the finished picture sideways or up without turning the camera. */
@@ -37,8 +43,14 @@ export function CameraRig() {
 
   // Kept in a ref, not React state: it changes on every frame, and React
   // should not re-render the page 60 times a second.
-  const flight = useRef<{ from: View; to: View | null; progress: number } | null>(null)
+  const flight = useRef<{ from: View; fromTurn: Quaternion; to: View | null; progress: number } | null>(null)
   const shift = useRef(new Vector2())
+  const trueScale = useOrbital((state) => state.trueScale)
+  /** True while LightTrip moves the camera. */
+  const travelling = useOrbital((state) => state.tripTo !== null)
+  const lastScale = useRef(trueScale)
+  /** Meanwhile, where the picture slides to. Measured once the panels have moved. */
+  const tripShift = useRef<Vector2 | null>(null)
   /** The body the camera travels with, and where that body was last frame. */
   const followed = useRef<{ id: BodyId | null; position: Vector3 }>({
     id: null,
@@ -49,9 +61,19 @@ export function CameraRig() {
     const orbit = controls.current
     if (!orbit) return
     const skipFlight =
-      viewRequest === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      viewRequest === 0 ||
+      // Between two scales there is no way to fly. A place in one means nothing in the other.
+      lastScale.current !== trueScale ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    lastScale.current = trueScale
     // Where that body was drawn last, because the date may have jumped since then.
     const leaving = followed.current.position
+    if (tripShift.current) {
+      // Look ahead as far as the next stop is, so that the view turns to it evenly.
+      const distance = camera.position.distanceTo(shownPosition(useOrbital.getState().selectedId))
+      camera.getWorldDirection(orbit.target).multiplyScalar(distance).add(camera.position)
+      tripShift.current = null
+    }
     flight.current = {
       from: {
         bodyId: followed.current.id,
@@ -60,16 +82,18 @@ export function CameraRig() {
         minDistance: 0,
         shift: shift.current.clone(),
       },
+      fromTurn: camera.quaternion.clone(),
       // Worked out on the first frame, once the facts panel is on the page.
       to: null,
       progress: skipFlight ? 1 : 0,
     }
     orbit.minDistance = 0
-  }, [viewRequest, camera])
+  }, [viewRequest, camera, trueScale])
 
   // Turning a phone or resizing the window moves the panels, so centre again.
   useEffect(() => {
     if (flight.current) flight.current.to = null
+    tripShift.current = null
     shift.current.copy(getClearArea(size.width, size.height).shift)
     shiftPicture(camera, size.width, size.height, shift.current)
   }, [size, camera])
@@ -80,12 +104,28 @@ export function CameraRig() {
     const id = useOrbital.getState().selectedId
     followed.current.id = id
     shownPosition(id, followed.current.position)
+    if (flight.current.progress > ALMOST_THERE) useOrbital.getState().setArrived()
     flight.current = null
   }
 
   useFrame((_, delta) => {
     const orbit = controls.current
     if (!orbit) return
+
+    // LightTrip moves the camera. Only the slide of the picture is left to do here.
+    if (travelling) {
+      flight.current = null
+      followed.current.id = null
+      followed.current.position.set(0, 0, 0)
+      const goal = (tripShift.current ??= getClearArea(size.width, size.height).shift)
+      if (shift.current.distanceTo(goal) < 0.5) shift.current.copy(goal)
+      else {
+        shift.current.lerp(goal, 1 - Math.exp(-5 * Math.min(delta, LONGEST_FRAME_SECONDS)))
+        invalidate()
+      }
+      shiftPicture(camera, size.width, size.height, shift.current)
+      return
+    }
 
     if (!flight.current) {
       // Move the camera exactly as far as its planet moved. The view keeps its
@@ -120,6 +160,29 @@ export function CameraRig() {
     const span = fromTarget.distanceTo(toTarget)
 
     const eased = MathUtils.smootherstep(progress, 0, 1)
+    shift.current.lerpVectors(from.shift, to.shift, eased)
+    shiftPicture(camera, size.width, size.height, shift.current)
+
+    if (trueScale) {
+      // The way is millions of times longer than the planet is wide. So this zooms, by the same
+      // factor in each moment, and all of the way in or out can be seen.
+      const pivot = scratch.pivot.copy(to.bodyId || !from.bodyId ? toBody : fromBody)
+      const start = fromBody.add(from.position).sub(pivot)
+      const end = toBody.add(to.position)
+      scratch.turn.setFromRotationMatrix(scratch.matrix.lookAt(end, toTarget, camera.up))
+      zoomBetween(start, end.sub(pivot), eased, camera.position).add(pivot)
+      camera.quaternion.slerpQuaternions(flight.current.fromTurn, scratch.turn, eased)
+      if (progress === 1) orbit.target.copy(toTarget)
+      else {
+        // The controls make the camera look at their target, so keep it straight ahead.
+        const distance = camera.position.distanceTo(toTarget)
+        camera.getWorldDirection(orbit.target).multiplyScalar(distance).add(camera.position)
+      }
+      orbit.update()
+      if (progress === 1) endFlight()
+      return
+    }
+
     orbit.target.lerpVectors(fromTarget, toTarget, eased)
     camera.position.lerpVectors(
       fromBody.add(from.position),
@@ -128,8 +191,6 @@ export function CameraRig() {
     )
     // Rise a little mid-flight, so the path goes over the Sun and not through it.
     camera.position.y += Math.sin(Math.PI * eased) * span * 0.3
-    shift.current.lerpVectors(from.shift, to.shift, eased)
-    shiftPicture(camera, size.width, size.height, shift.current)
     orbit.update()
 
     if (progress === 1) endFlight()
@@ -138,7 +199,8 @@ export function CameraRig() {
   return (
     <OrbitControls
       ref={controls}
-      maxDistance={MAX_DISTANCE}
+      maxDistance={maxDistance()}
+      enabled={!travelling}
       // Taking hold of the camera always wins over an ongoing flight.
       onStart={endFlight}
     />

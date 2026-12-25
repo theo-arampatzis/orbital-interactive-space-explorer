@@ -8,6 +8,9 @@ import { bodiesOnScreen, labelsOnScreen, type BodyOnScreen } from './bodiesOnScr
 
 /** The Sun and planets are never drawn smaller than this, or from afar they would vanish. */
 const SMALLEST_RADIUS_PX = 4
+/** At true scale they are only dots, so that they do not look like planets. */
+const SMALLEST_DOT_PX = 2
+const SMALLEST_MOON_DOT_PX = 1.4
 const LABEL_GAP_PX = 5
 /** The selection ring is this much wider than what it goes around. */
 export const RING_SIZE = 1.2
@@ -91,16 +94,22 @@ export function OnScreen() {
   }, [invalidate])
 
   useFrame(({ camera, size: { width, height } }) => {
-    const { selectedId, hoveredId, eclipse } = useOrbital.getState()
+    const state = useOrbital.getState()
+    const { hoveredId, eclipse, trueScale } = state
+    // On a trip, the name of where it goes matters most.
+    const selectedId = state.selectedId ?? state.tripTo
     camera.updateMatrixWorld()
 
     bodies.length = 0
     bodiesOnScreen.forEach(addBody)
     for (const body of bodies) {
       project(body, camera as PerspectiveCamera, width, height)
-      // Moons keep their size, or they would run into their planet.
-      if (planetIdOf(body.id) !== body.id || body.depth <= 0) continue
-      body.shape.scale.setScalar(Math.max(1, SMALLEST_RADIUS_PX / (body.radius * body.pixels)))
+      if (body.depth <= 0) continue
+      const isMoon = planetIdOf(body.id) !== body.id
+      // On the map moons keep their size, or they would run into their planet.
+      if (isMoon && !trueScale) continue
+      const smallest = !trueScale ? SMALLEST_RADIUS_PX : isMoon ? SMALLEST_MOON_DOT_PX : SMALLEST_DOT_PX
+      body.shape.scale.setScalar(Math.max(1, smallest / (body.radius * body.pixels)))
     }
 
     labels.length = 0

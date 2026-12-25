@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useRef } from 'react'
 import type { AmbientLight } from 'three'
-import { useOrbital } from '../store'
+import { openPlanetId, useOrbital } from '../store'
 
 /** Close up, night sides are dark but not lost. */
 const CLOSE = 0.35
@@ -16,7 +16,7 @@ export function SkyLight() {
 
   useFrame((_, delta) => {
     if (!light.current) return
-    const goal = useOrbital.getState().selectedId === null ? FAR : CLOSE
+    const goal = openPlanetId(useOrbital.getState()) === null ? FAR : CLOSE
     const left = goal - light.current.intensity
     if (left === 0) return
     const step = Math.min(delta, 0.1) * CHANGE_PER_SECOND
