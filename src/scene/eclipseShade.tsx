@@ -82,6 +82,9 @@ const earth = createShade(EARTH_RADIUS_KM, MOON_RADIUS_KM, new Color(0, 0, 0))
 // dimmer than full moonlight. It is brighter here so that it can be seen beside the lit part.
 const moon = createShade(MOON_RADIUS_KM, SHADOW_RADIUS_KM, new Color(0.3, 0.07, 0.03))
 
+/** Filled again in each frame. */
+const sky = { sun: new Vector3(), moon: new Vector3() }
+
 /** Properties for the two materials. */
 export const earthShade = {
   onBeforeCompile: earth.onBeforeCompile,
@@ -101,7 +104,7 @@ export function EclipseShade() {
     moon.uniforms.shadeOn.value = on
     if (!on) return
 
-    const sky = skyAt(clock.days)
+    skyAt(clock.days, sky)
     const scale = 1 / EARTH_RADIUS_KM
     earth.uniforms.shadeSun.value.copy(sky.sun).multiplyScalar(scale)
     earth.uniforms.shadeBlocker.value.copy(sky.moon).multiplyScalar(scale)

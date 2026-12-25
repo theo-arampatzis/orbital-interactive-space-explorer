@@ -51,6 +51,11 @@ const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone: 'U
 /** For example "12 August 2026". */
 export const formatDay = (days: number) => day.format(dateFromDays(days))
 
+const shortDay = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' })
+
+/** For example "12 Aug 2026", for lists. */
+export const formatShortDay = (days: number) => shortDay.format(dateFromDays(days))
+
 /** For example "17:46". */
 export const formatTime = (days: number) => time.format(dateFromDays(days))
 

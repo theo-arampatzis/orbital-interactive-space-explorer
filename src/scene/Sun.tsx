@@ -37,7 +37,7 @@ export function Sun() {
     <>
       {/* The light the planets are lit by. decay 0 keeps the far ones visible. */}
       <pointLight intensity={3.4} decay={0} />
-      <SelectableBody id="sun" name={SUN.name} color={SUN.color} radius={radius}>
+      <SelectableBody id="sun" color={SUN.color} radius={radius}>
         {/* "Basic" material ignores lights: the Sun shines, nothing shines on it. */}
         <group quaternion={tilt}>
           <Spin axis={SUN.axis}>

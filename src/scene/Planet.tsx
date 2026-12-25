@@ -6,6 +6,8 @@ import { moonsOf, type Planet as PlanetData } from '../data/bodies'
 import { axisTilt } from '../lib/axis'
 import { clock } from '../lib/clock'
 import { planetPosition, planetScale, sceneRadius } from '../lib/scale'
+import { useOrbital } from '../store'
+import { Atmosphere } from './Atmosphere'
 import { earthShade } from './eclipseShade'
 import { FRAME_ORDER } from './frameOrder'
 import { Moon } from './Moon'
@@ -21,6 +23,9 @@ export function Planet({ planet }: { planet: PlanetData }) {
   const radius = sceneRadius(planet.diameterKm)
   const tilt = useMemo(() => axisTilt(planet.axis), [planet])
 
+  // This map squeezes distances, so close to an eclipse Jupiter would loom beside the Earth.
+  const hidden = useOrbital((state) => state.eclipse !== null && planet.id !== 'earth')
+
   // Ring sizes are kept in true proportion to their own planet.
   const ringScale = planetScale(planet)
   const ring = planet.ring && {
@@ -34,13 +39,13 @@ export function Planet({ planet }: { planet: PlanetData }) {
   }, FRAME_ORDER.bodies)
 
   return (
-    <group ref={group}>
+    <group ref={group} visible={!hidden}>
       <SelectableBody
         id={planet.id}
-        name={planet.name}
         color={planet.color}
         radius={radius}
         outerRadius={ring?.outer}
+        hidden={hidden}
       >
         {/* The tilt is outside the spin, so the axis keeps its direction all year. */}
         <group quaternion={tilt}>
@@ -52,6 +57,7 @@ export function Planet({ planet }: { planet: PlanetData }) {
           </Spin>
           {ring && <PlanetRing {...ring} />}
         </group>
+        {planet.air && <Atmosphere radius={radius} {...planet.air} />}
       </SelectableBody>
       {planet.id === 'earth' && <ShadowMarker radius={radius} />}
       {moonsOf(planet.id).map((moon) => (

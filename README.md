@@ -7,7 +7,11 @@ Three Fiber), Zustand and Vite.
 **[Open the live site](https://theo-arampatzis.github.io/orbital-interactive-space-explorer/)**. It updates by
 itself after each merge into `main` ([how](.github/workflows/publish.yml)).
 
-**Status: milestone 4 of 6, Advanced Astronomy.** The planets follow their real oval
+[![The whole solar system, with every planet on its orbit](docs/images/overview.jpg)](https://theo-arampatzis.github.io/orbital-interactive-space-explorer/)
+
+![Saturn with its rings, and its facts beside it](docs/images/saturn.jpg)
+
+**Status: milestones 1 to 4 of 6 are done, and so is most of 6, the polish.** The planets follow their real oval
 orbits, with the eight largest moons around them. You can watch any solar or lunar
 eclipse, and compare two bodies at their true sizes. You can also pause time, change its
 speed or go to a date. The layout adapts to phones. Spacecraft and asteroids are
@@ -27,6 +31,8 @@ milestone 5.
 4. Open the address it prints, usually http://localhost:5173.
 
 `npm test` checks the astronomy against published figures, such as NASA's eclipse tables.
+`npm run test:browser` uses the finished site in a real browser, in a computer and a phone
+size. The first time, run `npx playwright install chromium` before it.
 `npm run build` checks the types and makes the finished site in `dist/`.
 
 ## Controls
@@ -51,7 +57,8 @@ At true scale the Earth is about 11,700 of its own diameters from the Sun, so
 every planet would be an invisible speck. Planet sizes, distances
 from the Sun, and distances from a planet to its moons therefore have a scale each, all in [`src/lib/scale.ts`](src/lib/scale.ts). They keep the true
 order from smallest to largest and nearest to farthest, but not the true
-proportions. The figures in the panel are the real ones, and **Compare** shows true sizes.
+proportions. From afar, a planet is never drawn smaller than 8 pixels across, so that you can find it.
+The figures in the panel are the real ones, and **Compare** shows true sizes.
 
 ## What is real and what is not
 
@@ -64,6 +71,8 @@ proportions. The figures in the panel are the real ones, and **Compare** shows t
 | Eclipse dates, types and shadows | Worked out from real sizes and distances. Within 2 minutes of NASA's times for 2021 to 2030 |
 | The Moon's distance during an eclipse | **Not real.** It is drawn far too close, so the picture alone would give the wrong shadow |
 | Brightness of the red Moon | **Not real.** It is drawn brighter, so that you can see it |
+| Stars | **Not real**, but the band of the Milky Way is where it should be |
+| Glow of the air around Venus, Earth and Mars | **Not real.** It is much thicker than the air is |
 | Sizes and distances in the main view | **Compressed**, see above |
 
 ## Why the speeds are not 1x to 1000x
@@ -79,6 +88,17 @@ time passes in one real second:
 | 1 day/s | Slow orbits. Mercury goes around in 88 seconds. |
 | 10 days/s | The starting speed. The Earth goes around in about 37 seconds. |
 | 100 days/s | The outer planets. Jupiter goes around in about 43 seconds. |
+
+## Fast enough to forget about
+
+- Moving things changes the 3D objects directly. React does no work in a frame.
+- The code for each frame reuses its objects. That cut the memory used per frame
+  from 43 KB to 14 KB in the view of the whole system. Most of the rest is Three.js itself.
+- While time is paused and the camera is still, nothing is drawn at all.
+- One frame takes about 30 draw calls, and about half a millisecond of JavaScript.
+
+These were measured in Chromium on a computer without a graphics card, so they say nothing
+about frames per second on a real device.
 
 ## Learn how it works
 

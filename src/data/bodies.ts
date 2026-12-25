@@ -108,6 +108,8 @@ export interface Planet extends Body {
     innerRadiusKm: number
     outerRadiusKm: number
   }
+  /** The glow of its air at the edge. The look is a design choice, not data. */
+  air?: { color: string; strength: number }
 }
 
 export interface Moon extends Body {
@@ -211,6 +213,7 @@ export const PLANETS: Planet[] = [
     distanceMillionKm: 108.2,
     orbitalPeriodDays: 224.7,
     axialTiltDeg: 177.4,
+    air: { color: '#ffd9a0', strength: 0.7 },
     knownMoons: 0,
     axis: {
       poleRaDeg: 272.76,
@@ -243,6 +246,7 @@ export const PLANETS: Planet[] = [
     distanceMillionKm: 149.6,
     orbitalPeriodDays: 365.2,
     axialTiltDeg: 23.4,
+    air: { color: '#6fb1ff', strength: 1 },
     knownMoons: 1,
     axis: {
       poleRaDeg: 0,
@@ -275,6 +279,7 @@ export const PLANETS: Planet[] = [
     distanceMillionKm: 228,
     orbitalPeriodDays: 687,
     axialTiltDeg: 25.2,
+    air: { color: '#ffb48a', strength: 0.35 },
     knownMoons: 2,
     axis: {
       poleRaDeg: 317.68143,
@@ -611,6 +616,8 @@ export const MOONS: Moon[] = [
   },
 ]
 
+const planetOfMoonId = new Map<BodyId | null, PlanetId>(MOONS.map((moon) => [moon.id, moon.planetId]))
+
 export const moonsOf = (planetId: BodyId) => MOONS.filter((moon) => moon.planetId === planetId)
 
 /** Every body, from the Sun outwards, each planet followed by its moons. */
@@ -619,9 +626,10 @@ export const BODIES: (Star | Planet | Moon)[] = [
   ...PLANETS.flatMap((planet) => [planet, ...moonsOf(planet.id)]),
 ]
 
-export const findBody = (id: BodyId | null) => BODIES.find((body) => body.id === id)
+const bodyById = new Map<BodyId | null, Star | Planet | Moon>(BODIES.map((body) => [body.id, body]))
+export const findBody = (id: BodyId | null) => bodyById.get(id)
 
 /** The planet a body belongs to: a moon's planet, or the planet itself. */
 export function planetIdOf(id: BodyId | null): BodyId | null {
-  return MOONS.find((moon) => moon.id === id)?.planetId ?? id
+  return planetOfMoonId.get(id) ?? id
 }

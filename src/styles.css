@@ -154,7 +154,7 @@ tbody th {
 
 .eclipses button {
   display: grid;
-  grid-template-columns: 11em 1fr;
+  grid-template-columns: 9em 1fr;
   gap: 12px;
   width: 100%;
   padding: 9px 8px;
@@ -326,14 +326,23 @@ button:focus-visible {
   width: 44px;
 }
 
-/* The label is moved up from this box, which would otherwise sit unseen over the
-   planet and swallow its clicks. The button itself still takes them. */
-.body-label-anchor {
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
+/* Lies over the 3D view, and lets the mouse through between the names. */
+.labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
   pointer-events: none;
 }
 
 .body-label {
-  transform: translate(-50%, -100%);
+  position: absolute;
+  top: 0;
+  left: 0;
   padding: 4px 6px;
   background: none;
   border: 0;
@@ -342,6 +351,22 @@ button:focus-visible {
   font-size: 13px;
   line-height: 1.2;
   text-shadow: 0 0 4px var(--space), 0 0 10px var(--space);
+  transition: opacity 0.2s;
+}
+
+/* No room for this name now, or its body is out of sight. */
+.body-label:not([data-shown='true']) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: var(--muted);
+  pointer-events: none;
 }
 
 .body-label:hover,
@@ -424,7 +449,10 @@ small {
 }
 
 .help {
+  position: relative;
   grid-area: help;
+  display: flex;
+  gap: 24px;
   font-size: 13px;
 }
 
@@ -434,17 +462,28 @@ small {
   pointer-events: auto;
 }
 
+.help summary:hover,
+.help a:hover {
+  color: var(--text);
+}
+
 .help summary:focus-visible,
 .help a:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 
-.help > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 32px;
-  margin-top: 4px;
+.help .panel {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  z-index: 1;
+  display: grid;
+  gap: 10px;
+  width: min(460px, calc(100vw - 2 * var(--edge)));
+  max-height: calc(100dvh - 90px);
+  padding: 16px 18px;
+  background: #0a0e13;
 }
 
 .help a {
@@ -491,7 +530,7 @@ small {
   }
 
   .eclipses button {
-    grid-template-columns: 8.5em 1fr;
+    grid-template-columns: 7em 1fr;
     gap: 8px;
   }
 
@@ -554,27 +593,16 @@ small {
     text-align: left;
   }
 
-  .help {
-    position: relative;
-  }
-
   .help summary {
-    margin-left: auto;
     padding-block: 10px;
     margin-block: -8px;
   }
 
-  .help > div {
-    position: absolute;
-    top: 100%;
+  .help .panel {
+    top: calc(100% + 8px);
     right: 0;
-    z-index: 1;
-    width: min(320px, calc(100vw - 24px));
-    margin-top: 8px;
-    padding: 14px;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 3px;
-    pointer-events: auto;
+    bottom: auto;
+    left: auto;
+    width: min(340px, calc(100vw - 24px));
   }
 }

@@ -28,12 +28,12 @@ export interface Sky {
   moon: Vector3
 }
 
-export function skyAt(days: number): Sky {
+/** Pass a `result` to fill it again, in code that runs in every frame. */
+export function skyAt(days: number, result: Sky = { sun: new Vector3(), moon: new Vector3() }): Sky {
   const steady = steadyDays(days)
-  return {
-    sun: orbitPosition(EARTH.orbit, steady - SUNLIGHT_DAYS).multiplyScalar(-KM_PER_AU),
-    moon: moonVector(steady),
-  }
+  orbitPosition(EARTH.orbit, steady - SUNLIGHT_DAYS, result.sun).multiplyScalar(-KM_PER_AU)
+  moonVector(steady, result.moon)
+  return result
 }
 
 export type SolarType = 'total' | 'annular' | 'hybrid' | 'partial'

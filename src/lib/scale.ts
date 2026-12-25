@@ -9,7 +9,7 @@ import {
   type PlanetId,
   type Star,
 } from '../data/bodies'
-import { axisTilt, meridianAngle, skyDirection } from './axis'
+import { meridianAngle, sharedAxisTilt, skyDirection } from './axis'
 import { LimitedTime, clock, steadyDays } from './clock'
 import { moonOrbitPole, moonVector } from './moon'
 import { orbitPosition } from './orbit'
@@ -62,7 +62,10 @@ export function bodyRadius(body: Star | Planet | Moon): number {
   return (body.diameterKm / 2) * planetScale(planetOf(body))
 }
 
-export const planetOf = (moon: Moon) => PLANETS.find((planet) => planet.id === moon.planetId)!
+const planetOfMoon = new Map(
+  PLANETS.flatMap((planet) => moonsOf(planet.id).map((moon) => [moon.id, planet] as const)),
+)
+export const planetOf = (moon: Moon): Planet => planetOfMoon.get(moon.id)!
 
 /** From a planet to its moon in the scene. */
 export function moonOffset(moon: Moon, days: number, result = new Vector3()): Vector3 {
@@ -70,7 +73,7 @@ export function moonOffset(moon: Moon, days: number, result = new Vector3()): Ve
   if (moon.axis) {
     // The moon's longitude 0 faces the planet, so the moon is the opposite way from there.
     const angle = meridianAngle(moon.axis, steady) + Math.PI
-    result.set(Math.cos(angle), 0, -Math.sin(angle)).applyQuaternion(axisTilt(moon.axis))
+    result.set(Math.cos(angle), 0, -Math.sin(angle)).applyQuaternion(sharedAxisTilt(moon.axis))
     result.multiplyScalar(moon.distanceKm)
   } else {
     moonVector(steady, result)
@@ -79,9 +82,9 @@ export function moonOffset(moon: Moon, days: number, result = new Vector3()): Ve
 }
 
 /** The direction square to a moon's orbit. */
-export function moonOrbitUp(moon: Moon, days: number): Vector3 {
-  if (!moon.axis) return moonOrbitPole(steadyDays(days))
-  return skyDirection(moon.axis.poleRaDeg, moon.axis.poleDecDeg)
+export function moonOrbitUp(moon: Moon, days: number, result = new Vector3()): Vector3 {
+  if (!moon.axis) return moonOrbitPole(steadyDays(days), result)
+  return skyDirection(moon.axis.poleRaDeg, moon.axis.poleDecDeg, result)
 }
 
 /**
@@ -98,9 +101,11 @@ const moonTimes = new Map(
 export const moonDays = (planetId: PlanetId) => moonTimes.get(planetId)!.days
 
 /** Where any body is drawn now. The Sun, and the whole system, stay at the centre. */
-export function shownPosition(id: BodyId | null): Vector3 {
+export function shownPosition(id: BodyId | null, result = new Vector3()): Vector3 {
   const body = findBody(id)
-  if (!body || body.id === 'sun') return new Vector3()
-  if (!('planetId' in body)) return planetPosition(body as Planet, clock.days)
-  return planetPosition(planetOf(body), clock.days).add(moonOffset(body, moonDays(body.planetId)))
+  if (!body || body.id === 'sun') return result.set(0, 0, 0)
+  if (!('planetId' in body)) return planetPosition(body as Planet, clock.days, result)
+  moonOffset(body, moonDays(body.planetId), fromPlanet)
+  return planetPosition(planetOf(body), clock.days, result).add(fromPlanet)
 }
+const fromPlanet = new Vector3()
