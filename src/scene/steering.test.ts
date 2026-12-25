@@ -1,7 +1,7 @@
 import { Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { LIGHT_KM_PER_SECOND } from '../lib/light'
-import { keepOutside, steerPast, tripSpeed, zoomBetween } from './steering'
+import { ARRIVAL_SECONDS, arrivalSpeed, comeToRest, keepOutside, steerPast, tripSpeed, zoomBetween } from './steering'
 
 describe('a trip at true scale', () => {
   it('takes light as long as it should from the Sun to the Earth, and stops there', () => {
@@ -18,6 +18,24 @@ describe('a trip at true scale', () => {
     // At one minute per second, 8 min 19 s take 8.3 seconds, and slowing down a little more.
     expect(seconds).toBeGreaterThan(8.3)
     expect(seconds).toBeLessThan(14)
+  })
+
+  it('arrives in one movement, going on from the speed of the trip and never coming back', () => {
+    const [distance, view, frame] = [1_000_000, 50_000, 1 / 60]
+    const closing = arrivalSpeed(distance, view) / distance
+    // The facts can take half the screen, and then the camera stops farther away than it thought.
+    for (const end of [view, view * 0.6]) {
+      const way = Math.log(distance / end)
+      const at = (seconds: number) =>
+        distance * (end / distance) ** comeToRest(seconds / ARRIVAL_SECONDS, (closing * ARRIVAL_SECONDS) / way)
+      const firstStep = 1 - at(frame) / distance
+      expect(firstStep / frame / closing).toBeCloseTo(1, 1)
+      for (let seconds = frame; seconds <= ARRIVAL_SECONDS; seconds += frame) {
+        expect(at(seconds)).toBeLessThanOrEqual(at(seconds - frame))
+        expect(at(seconds)).toBeGreaterThanOrEqual(end * 0.999)
+      }
+      expect(at(ARRIVAL_SECONDS)).toBeCloseTo(end)
+    }
   })
 
   it('goes around a body in the way, even straight through its middle', () => {

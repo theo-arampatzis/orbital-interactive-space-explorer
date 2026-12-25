@@ -350,6 +350,14 @@ leaves gently, is as fast as light in between, and slows down in time. `steerPas
 around a body in between, such as the Sun. The goal moves during the trip, so the course is set again
 in each frame.
 
+**The arrival is one movement.** At first the camera flew to its place, then the facts opened, and then it had
+to move again to make room for them. That looked bad. Now the trip ends while the planet is still small.
+The facts open there, and `CameraRig` does the rest in 4.5 seconds: it comes nearer, goes around to the
+daylight side and makes room for the facts, all at the same time. `comeToRest` lets it begin at exactly the
+speed that the trip had, so you cannot see where one ends and the other begins. The camera looks at the
+planet all the way, so the planet only grows. It also stops on the side it came from, if there is
+enough daylight there, to turn as little as possible.
+
 In the view of everything you are looking at a map, not standing somewhere. So from there the camera
 simply zooms in. `zoomBetween` gets nearer by the same *factor* in each moment, such as ten times nearer
 and then ten times again. In equal steps the planet would be a dot until the very last frame.

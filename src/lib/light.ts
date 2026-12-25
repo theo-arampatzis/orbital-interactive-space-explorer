@@ -19,6 +19,8 @@ export const ship = {
   /** In simulated seconds, so never more than the speed of light. */
   kmPerSecond: 0,
   kmToGo: 0,
+  /** How fast it comes nearer, per second, as a part of the distance. The arrival goes on from that. */
+  closing: 0,
   /** Set by "Arrive now". The scene sees it in the next frame, and clears it. */
   hurry: false,
 }

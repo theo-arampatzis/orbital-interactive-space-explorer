@@ -4,13 +4,16 @@ import { useEffect, useRef, type ComponentRef } from 'react'
 import { MathUtils, Matrix4, PerspectiveCamera, Quaternion, Vector2, Vector3 } from 'three'
 import type { PlaceId } from '../data/bodies'
 import { getClearArea } from '../lib/clearArea'
+import { ship } from '../lib/light'
 import { shownPosition } from '../lib/scale'
 import { useOrbital } from '../store'
 import { maxDistance, viewOf, type View } from './cameraView'
 import { FRAME_ORDER } from './frameOrder'
-import { zoomBetween } from './steering'
+import { ARRIVAL_SECONDS, comeToRest, zoomBetween } from './steering'
 
 const FLIGHT_SECONDS = 1.8
+/** After a trip, the picture slides to its place in this part of the arrival. */
+const SLIDE_PART = 0.3
 /** Someone who takes hold of the camera after this part of a flight has arrived all the same. */
 const ALMOST_THERE = 0.85
 /** After a pause in drawing the first frame would seem very long, and skip part of the flight. */
@@ -26,6 +29,19 @@ const scratch = {
   pivot: new Vector3(),
   matrix: new Matrix4(),
   turn: new Quaternion(),
+  aside: new Quaternion(),
+}
+const STRAIGHT = new Quaternion()
+
+interface Flight {
+  from: View
+  fromTurn: Quaternion
+  to: View | null
+  progress: number
+  /** After a trip, how fast the camera was coming nearer. The flight goes on from that speed. */
+  closing: number | null
+  /** At true scale, how far the camera looks past its goal at the start. */
+  lookingAside: Quaternion | null
 }
 
 /** Slides the finished picture sideways or up without turning the camera. */
@@ -43,7 +59,7 @@ export function CameraRig() {
 
   // Kept in a ref, not React state: it changes on every frame, and React
   // should not re-render the page 60 times a second.
-  const flight = useRef<{ from: View; fromTurn: Quaternion; to: View | null; progress: number } | null>(null)
+  const flight = useRef<Flight | null>(null)
   const shift = useRef(new Vector2())
   const trueScale = useOrbital((state) => state.trueScale)
   /** True while LightTrip moves the camera. */
@@ -66,11 +82,18 @@ export function CameraRig() {
       lastScale.current !== trueScale ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     lastScale.current = trueScale
+    // Only the end of a trip counts as arrived before the flight.
+    const { arrived: afterTrip, selectedId } = useOrbital.getState()
+    if (afterTrip) {
+      // The trip kept up with this body, so go on from there.
+      followed.current.id = selectedId
+      shownPosition(selectedId, followed.current.position)
+    }
     // Where that body was drawn last, because the date may have jumped since then.
     const leaving = followed.current.position
     if (tripShift.current) {
       // Look ahead as far as the next stop is, so that the view turns to it evenly.
-      const distance = camera.position.distanceTo(shownPosition(useOrbital.getState().selectedId))
+      const distance = camera.position.distanceTo(shownPosition(selectedId))
       camera.getWorldDirection(orbit.target).multiplyScalar(distance).add(camera.position)
       tripShift.current = null
     }
@@ -86,6 +109,8 @@ export function CameraRig() {
       // Worked out on the first frame, once the facts panel is on the page.
       to: null,
       progress: skipFlight ? 1 : 0,
+      closing: afterTrip ? ship.closing : null,
+      lookingAside: null,
     }
     orbit.minDistance = 0
   }, [viewRequest, camera, trueScale])
@@ -142,16 +167,17 @@ export function CameraRig() {
     // While paused, a frame is drawn only when something asks for it.
     invalidate()
 
-    const { from } = flight.current
+    const { from, closing } = flight.current
     const to = (flight.current.to ??= viewOf(
       useOrbital.getState().selectedId,
       useOrbital.getState().eclipse,
       size.height,
       getClearArea(size.width, size.height),
       useOrbital.getState().replay,
+      closing === null ? undefined : from.position,
     ))
     const seconds = Math.min(delta, LONGEST_FRAME_SECONDS)
-    const progress = Math.min(1, flight.current.progress + seconds / FLIGHT_SECONDS)
+    const progress = Math.min(1, flight.current.progress + seconds / (closing === null ? FLIGHT_SECONDS : ARRIVAL_SECONDS))
     flight.current.progress = progress
 
     // Both ends of the flight may be moving, so find them again in every frame.
@@ -163,7 +189,10 @@ export function CameraRig() {
     const span = fromTarget.distanceTo(toTarget)
 
     const eased = MathUtils.smootherstep(progress, 0, 1)
-    shift.current.lerpVectors(from.shift, to.shift, eased)
+    // After a trip the facts open over the place where the goal is. It is still small, so move it
+    // out from behind them quickly.
+    const slid = closing === null ? eased : MathUtils.smootherstep(progress, 0, SLIDE_PART)
+    shift.current.lerpVectors(from.shift, to.shift, slid)
     shiftPicture(camera, size.width, size.height, shift.current)
 
     if (trueScale) {
@@ -171,10 +200,20 @@ export function CameraRig() {
       // factor in each moment, and all of the way in or out can be seen.
       const pivot = scratch.pivot.copy(to.bodyId || !from.bodyId ? toBody : fromBody)
       const start = fromBody.add(from.position).sub(pivot)
-      const end = toBody.add(to.position)
-      scratch.turn.setFromRotationMatrix(scratch.matrix.lookAt(end, toTarget, camera.up))
-      zoomBetween(start, end.sub(pivot), eased, camera.position).add(pivot)
-      camera.quaternion.slerpQuaternions(flight.current.fromTurn, scratch.turn, eased)
+      const end = toBody.add(to.position).sub(pivot)
+      let nearer = eased
+      if (closing !== null) {
+        // The speed at the start, compared to what the way still to go needs on average.
+        const average = Math.log(start.length() / end.length()) / ARRIVAL_SECONDS
+        nearer = comeToRest(progress, average > 0 ? closing / average : 0)
+      }
+      // Look at the goal all the way, so that it grows in one place. Only the direction in which the
+      // camera looked before has to fade out.
+      const look = () =>
+        scratch.turn.setFromRotationMatrix(scratch.matrix.lookAt(camera.position, toTarget, camera.up))
+      flight.current.lookingAside ??= look().clone().invert().multiply(flight.current.fromTurn)
+      zoomBetween(start, end, nearer, camera.position, eased).add(pivot)
+      camera.quaternion.copy(look()).multiply(scratch.aside.slerpQuaternions(flight.current.lookingAside, STRAIGHT, eased))
       if (progress === 1) orbit.target.copy(toTarget)
       else {
         // The controls make the camera look at their target, so keep it straight ahead.
