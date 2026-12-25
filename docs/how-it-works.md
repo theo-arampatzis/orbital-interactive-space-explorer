@@ -267,6 +267,12 @@ a ball that `rock.ts` stretches to its real length and width, and then dents in 
 too much for the processor in every frame. So the graphics card does it: a small program (a *shader*) solves Kepler's
 equation for each dot. The processor sends only one number per frame, the date.
 
+### `lib/craftPath.ts`: the lines of the flights
+
+It turns a mission into a line of points. Then it leaves out each point that a straight line passes close
+enough to, so a long straight stretch needs only a few and a tight turn keeps many. You cannot see the
+difference, and slow phones have much less to draw.
+
 ### `scene/Spacecraft.tsx` and `CraftModel.tsx`: spacecraft
 
 Each craft is built from a few boxes, drums and a dish, in code. So no 3D files have to load, and nobody else's

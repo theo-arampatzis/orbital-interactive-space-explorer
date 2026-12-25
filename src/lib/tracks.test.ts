@@ -5,10 +5,11 @@ import saved from '../data/saved/tracks.json'
 import { SMALL_WORLDS } from '../data/smallWorlds'
 import { SPACECRAFT, findCraft, type CraftId } from '../data/spacecraft'
 import { setClock } from './clock'
+import { pathOf, thinOut } from './craftPath'
 import { LIGHT_KM_PER_SECOND } from './light'
 import { KM_PER_AU } from './orbit'
 import { ovalOf, smallWorldPosition } from './ovals'
-import { bodyRadius, craftDistances, craftPosition, setTrueScale, shownPosition } from './scale'
+import { bodyRadius, craftDistances, craftPlainPosition, craftPosition, setTrueScale, shownPosition } from './scale'
 import { momentDays, setTracks, trackDays, trackPlace, trackSpan } from './tracks'
 
 beforeAll(() => setTracks(saved as never))
@@ -108,6 +109,26 @@ describe('spacecraft on the map', () => {
           expect(gap, `${craft.id}, ${later} days after ${date}`).toBeGreaterThan(bodyRadius(findPlace(at)!))
         }
       }
+    }
+  })
+})
+
+describe('the lines of the paths', () => {
+  it('have few points, and still follow the path', () => {
+    let points = 0
+    for (const craft of SPACECRAFT) {
+      for (const line of pathOf(craft, false)) points += line.length
+      const [from] = trackSpan(craft.id)
+      expect(pathOf(craft, false)[0][0].distanceTo(craftPlainPosition(craft, from)), craft.id).toBeLessThan(0.01)
+    }
+    expect(points).toBeLessThan(8_000)
+
+    const curve = Array.from({ length: 1000 }, (_, i) => new Vector3(Math.cos(i / 160), Math.sin(i / 160), 0))
+    const thin = thinOut(curve, 0.001)
+    expect(thin.length).toBeLessThan(150)
+    // The middle of each chord is where it is farthest from the circle.
+    for (let i = 1; i < thin.length; i++) {
+      expect(thin[i].clone().add(thin[i - 1]).length() / 2).toBeGreaterThan(0.9985)
     }
   })
 })

@@ -36,14 +36,17 @@ const inList = (page: Page, text: string) =>
   page.getByRole('navigation').getByRole('button', { name: text, exact: true })
 const draws = (page: Page) => page.evaluate(() => (window as unknown as { draws: number }).draws)
 
-/** While paused, waits until the camera stands still. From then on nothing is drawn. */
+/**
+ * While paused, waits until the camera stands still. From then on nothing is drawn. A flight has
+ * at least 18 pictures, and a test machine without a graphics card can need a second for each.
+ */
 const atRest = (page: Page) =>
   expect
     .poll(async () => {
       const before = await draws(page)
       await page.waitForTimeout(1000)
       return (await draws(page)) - before
-    })
+    }, { timeout: 30_000 })
     .toBe(0)
 
 test('opens without a loading message or anything cut off', async ({ page }) => {
