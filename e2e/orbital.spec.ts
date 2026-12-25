@@ -170,7 +170,7 @@ test('travels at the speed of light at true scale', async ({ page }) => {
   await expect(trip).toContainText('At the speed of light')
   await expect(page.getByRole('heading', { name: 'Mars' })).toBeVisible({ timeout: 45_000 })
   await expect(trip).toHaveCount(0)
-
+  // Already on the way in, the next trip can start from here.
   await expect(hint).toBeVisible()
 
   // Neptune is hours away. Arriving now still takes those hours on the clock.

@@ -1,4 +1,4 @@
-import { Vector2, Vector3 } from 'three'
+import { MathUtils, Vector2, Vector3 } from 'three'
 import { SUN, findBody, findPlace, moonsOf, type Moon, type PlaceId, type Planet } from '../data/bodies'
 import { findCraft, type Spacecraft } from '../data/spacecraft'
 import { sharedAxisTilt } from '../lib/axis'
@@ -41,11 +41,13 @@ export function viewOf(
   clear: ClearArea,
   /** True to see all of a spacecraft's mission, and not only the spacecraft. */
   wholeMission = false,
+  /** Where the camera comes from, seen from the body, to go around it as little as possible. */
+  comingFrom?: Vector3,
 ): View {
   const craft = findCraft(id)
   // There is nothing to see of a craft before its launch or after its end, so look at where it is.
   const at = craft && craftHost(craft, clock.days)
-  if (at && !wholeMission) return { ...viewOf(at, null, screenHeight, clear), bodyId: id }
+  if (at && !wholeMission) return { ...viewOf(at, null, screenHeight, clear, false, comingFrom), bodyId: id }
 
   const tall = clear.width < clear.height
   const overview = tall ? TALL_OVERVIEW_DIRECTION : OVERVIEW_DIRECTION
@@ -73,7 +75,11 @@ export function viewOf(
   )
   const distance = eclipse ? radius * 5.5 : Math.max(radius * 7, widest * 2.9)
   const direction =
-    id === 'sun' ? overview.clone() : eclipse ? eclipseDirection(eclipse) : daylightDirection(id)
+    id === 'sun'
+      ? (comingFrom?.clone().normalize() ?? overview.clone())
+      : eclipse
+        ? eclipseDirection(eclipse)
+        : daylightDirection(id, comingFrom)
   const fit = screenHeight / Math.min(clear.width, clear.height)
 
   return {
@@ -123,8 +129,12 @@ function craftView(craft: Spacecraft, radius: number, fit: number, clear: ClearA
   }
 }
 
+/** How far from the Sun's direction to stand. More would show too much of the night side. */
+const LEAST_ASIDE = 0.5
+const MOST_ASIDE = 0.8
+
 /** For a planet or moon: partly on the Sun's side, so that most of the picture is in daylight. */
-function daylightDirection(id: PlaceId): Vector3 {
+function daylightDirection(id: PlaceId, comingFrom?: Vector3): Vector3 {
   const body = findBody(id)
   const sunward = shownPosition(id).negate().normalize()
   const from = (angle: number) => sunward.clone().applyAxisAngle(UP, angle).setY(0.5).normalize()
@@ -135,7 +145,14 @@ function daylightDirection(id: PlaceId): Vector3 {
     return choices.reduce((best, next) => (next.dot(planet) < best.dot(planet) ? next : best))
   }
 
-  const direction = from(0.7)
+  let aside = 0.7
+  if (comingFrom) {
+    const angle = Math.atan2(comingFrom.x, comingFrom.z) - Math.atan2(sunward.x, sunward.z)
+    // The short way round, to the left or to the right.
+    const short = Math.atan2(Math.sin(angle), Math.cos(angle))
+    aside = MathUtils.clamp(Math.abs(short), LEAST_ASIDE, MOST_ASIDE) * (short < 0 ? -1 : 1)
+  }
+  const direction = from(aside)
   if (!body || !('ring' in body) || !body.ring) return direction
 
   // Some years this would look at the rings edge-on, as a thin line. Then climb above them.

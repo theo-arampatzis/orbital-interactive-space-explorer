@@ -33,6 +33,18 @@ describe('where the camera stands', () => {
     }
   })
 
+  it('is in daylight after a trip from any side, and on the side that the trip came from', () => {
+    const toSun = shownPosition('mars').negate()
+    const up = new Vector3(0, 1, 0)
+    for (let angle = -180; angle < 180; angle += 15) {
+      const from = toSun.clone().applyAxisAngle(up, MathUtils.degToRad(angle))
+      const { position } = viewOf('mars', null, 900, desktop, false, from)
+      expect(MathUtils.radToDeg(position.angleTo(toSun)), `${angle}`).toBeLessThan(65)
+      const [left, right] = [from, position].map((point) => point.clone().cross(toSun).y)
+      if (Math.abs(angle) % 180 !== 0) expect(left * right, `${angle}`).toBeGreaterThan(0)
+    }
+  })
+
   it('never has a planet between the camera and its moon', () => {
     const line = new Line3()
     const nearest = new Vector3()

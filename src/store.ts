@@ -45,7 +45,7 @@ interface OrbitalState {
   trueScale: boolean
   /** Where a trip at the speed of light is going, if there is one. Nothing is selected then. */
   tripTo: PlaceId | null
-  /** True once the camera has reached the selected body. */
+  /** True once the camera is at the selected body, or slows down in front of it after a trip. */
   arrived: boolean
   /** Goes up on every request, so choosing the same body again re-centres it. */
   viewRequest: number
@@ -65,7 +65,7 @@ interface OrbitalState {
   daysPerSecond: number
   /** Goes to a body, or to the view of everything. From body to body at true scale, that is a trip. */
   select: (id: PlaceId | null) => void
-  /** Ends a trip at its goal. */
+  /** Ends a trip near its goal. The facts open, and the camera slows down beside them. */
   arrive: () => void
   /** The camera calls this at the end of its flight. */
   setArrived: () => void
@@ -128,7 +128,7 @@ export const useOrbital = create<OrbitalState>()((set, get) => ({
   setArrived: () => set({ arrived: true }),
   arrive: () => {
     const { tripTo } = get()
-    if (tripTo) set((state) => lookAt(tripTo, state))
+    if (tripTo) set((state) => ({ ...lookAt(tripTo, state), arrived: true }))
   },
   setScale: (trueScale) => {
     setTrueScale(trueScale)
