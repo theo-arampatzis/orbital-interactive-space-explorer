@@ -189,3 +189,54 @@ test('flies freely, looks around and comes back', async ({ page, isMobile }) => 
   await expect(flight).toHaveCount(0)
   await expect(name(page, 'Neptune')).toHaveAttribute('data-shown', 'true')
 })
+
+test('travels at the speed of light at true scale', async ({ page }) => {
+  await page.getByRole('button', { name: 'True scale' }).click()
+  await expect(page.getByRole('region', { name: 'True scale' })).toBeVisible()
+  // From the view of everything, the camera goes straight to the Earth.
+  await inList(page, 'Earth').click()
+  await expect(page.getByRole('heading', { name: 'Earth' })).toBeVisible()
+  await page.getByRole('button', { name: 'Pause' }).click()
+  await atRest(page)
+
+  // From there to Mars it is a trip, which starts time again.
+  await inList(page, 'Mars').click()
+  const trip = page.getByRole('region', { name: 'Travelling' })
+  await expect(trip).toContainText('Travelling to Mars')
+  await expect(trip).toContainText('At the speed of light')
+  await expect(page.getByRole('heading', { name: 'Mars' })).toBeVisible({ timeout: 45_000 })
+  await expect(trip).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Pause' }).click()
+  await atRest(page)
+
+  // Neptune is hours away. Arriving now still takes those hours on the clock.
+  await inList(page, 'Neptune').click()
+  await expect(trip).toContainText(/Light needs \d h/)
+  await trip.getByRole('button', { name: 'Arrive now' }).click()
+  await expect(page.getByRole('heading', { name: 'Neptune' })).toBeVisible()
+
+  // Paused, it is as still as the map is.
+  await page.getByRole('button', { name: 'Pause' }).click()
+  await atRest(page)
+  await page.getByRole('button', { name: 'True scale' }).click()
+  await expect(page.getByRole('heading', { name: 'Neptune' })).toBeVisible()
+  await inList(page, 'Whole system').click()
+  await expect(name(page, 'Jupiter')).toHaveAttribute('data-shown', 'true')
+})
+
+test('stands still at true scale while time does', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'The keyboard is for computers.')
+  await page.getByRole('button', { name: 'True scale' }).click()
+  await inList(page, 'Earth').click()
+  await page.getByRole('button', { name: 'Pause' }).click()
+  await atRest(page)
+  await page.getByRole('button', { name: 'Fly freely' }).click()
+  const flight = page.getByRole('region', { name: 'Flying' })
+  await expect(flight).toContainText('Time stands still')
+  await page.getByRole('button', { name: 'Play' }).click()
+  await page.keyboard.down('s')
+  await expect(flight).toContainText('the speed of light', { timeout: 30_000 })
+  await page.keyboard.up('s')
+  await expect(flight).toContainText('Standing still')
+})

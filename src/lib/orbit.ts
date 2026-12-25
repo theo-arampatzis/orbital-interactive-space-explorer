@@ -2,6 +2,7 @@ import { MathUtils, Vector3 } from 'three'
 import type { Drifting, OrbitElements } from '../data/bodies'
 
 const DAYS_PER_CENTURY = 36_525
+export const KM_PER_AU = 149_597_870.7
 
 /**
  * Astronomers' directions to the 3D scene's. In astronomy z points up from the plane of
@@ -93,4 +94,23 @@ export function orbitOutline(orbit: OrbitElements, days: number, segments: numbe
   return Array.from({ length: segments + 1 }, (_, i) =>
     pointOnOrbit(elements, (i / segments) * Math.PI * 2, new Vector3()),
   )
+}
+
+/**
+ * The same oval for true scale. Straight pieces of equal length would cut the corner by more than
+ * the width of a planet. So the points crowd together where the planet is, and they are measured
+ * from there, because the graphics card has only about seven digits for each number.
+ */
+export function orbitOutlineFrom(orbit: OrbitElements, days: number, half: number) {
+  elementsAt(orbit, days)
+  const start = solveKepler(elements.meanAnomaly, elements.eccentricity)
+  const origin = pointOnOrbit(elements, start, new Vector3())
+  const points = Array.from({ length: 2 * half + 1 }, (_, i) => {
+    const part = i / half - 1
+    // The third power makes the steps small near 0. The rest keeps them from getting too small:
+    // pieces shorter than the line is wide would show as a row of beads.
+    const angle = Math.PI * (0.997 * part ** 3 + 0.003 * part)
+    return pointOnOrbit(elements, start + angle, new Vector3()).sub(origin)
+  })
+  return { origin, points }
 }

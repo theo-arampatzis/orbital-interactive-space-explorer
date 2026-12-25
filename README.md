@@ -14,7 +14,7 @@ itself after each merge into `main` ([how](.github/workflows/publish.yml)).
 **Status: milestones 1 to 4 of 6 are done, and so is most of 6, the polish.** The planets follow their real oval
 orbits, with the eight largest moons around them. You can watch any solar or lunar
 eclipse, and compare two bodies at their true sizes. You can also pause time, change its
-speed or go to a date, and fly anywhere you like. The layout adapts to phones. Spacecraft and asteroids are
+speed or go to a date, fly anywhere you like, and travel at the speed of light at true scale. The layout adapts to phones. Spacecraft and asteroids are
 milestone 5.
 
 ## Run it on your computer
@@ -47,13 +47,31 @@ size. The first time, run `npx playwright install chromium` before it.
 | Return to the whole system | **Whole system** in the list, **Close**, or Esc | **Whole system** in the list, or **Close** |
 | Fly freely | **Fly freely**, then W A S D or the arrow keys, Q and E for down and up, Shift for faster. Drag to look | **Fly freely**, then the round stick. Drag to look |
 | Stop flying | **Stop flying**, Esc, or pick a body | **Stop flying**, or pick a body |
+| See real sizes and distances | **True scale** | The same |
+| Travel at the speed of light | In **True scale**, visit a body and then pick another | The same |
 | Watch an eclipse | **Eclipses**, then pick one | The same |
 | Compare two bodies | **Compare** | The same |
 | Pause or play time | The button at the left of the time bar | The same |
 | Change the speed | The menu in the time bar, from 10 minutes to 100 days per second | The same |
 | Go to a date | The date in the time bar. **Now** returns to today | The same |
 
-## Three scales instead of one
+## True scale, and the speed of light
+
+**True scale** switches to real sizes and distances, where one unit is one kilometre. The planets become dots
+in a great emptiness. From one body to another you travel at the speed of light and never faster. To get
+there sooner, let time run faster:
+
+| From the Earth to | Light needs about | At 1 min/s | At 10 min/s |
+|---|---|---|---|
+| The Moon | 1.3 seconds | At once | At once |
+| The Sun | 8 minutes | 8 s | 1 s |
+| Jupiter | 35 to 52 minutes | 35 to 52 s | 4 to 5 s |
+| Neptune | 4 hours | 4 minutes | 24 s |
+
+The app adds a few seconds to set off and to slow down. **Arrive now** skips the rest, and moves the clock on
+by as much.
+
+## Three scales instead of one on the map
 
 At true scale the Earth is about 11,700 of its own diameters from the Sun, so
 every planet would be an invisible speck. Planet sizes, distances
@@ -76,6 +94,8 @@ The figures in the panel are the real ones, and **Compare** shows true sizes.
 | Stars | **Not real**, but the band of the Milky Way is where it should be |
 | Glow of the air around Venus, Earth and Mars | **Not real.** It is much thicker than the air is |
 | Sizes and distances in the main view | **Compressed**, see above |
+| Sizes and distances in **True scale** | Real. From afar, dots mark bodies that would be too small to see |
+| What you would see near the speed of light | **Not shown.** The sky would look squeezed and change colour |
 
 ## Why the speeds are not 1x to 1000x
 

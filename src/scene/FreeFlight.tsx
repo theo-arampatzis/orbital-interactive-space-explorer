@@ -2,10 +2,11 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { Euler, MathUtils, Vector3 } from 'three'
 import { planetIdOf, type BodyId } from '../data/bodies'
+import { LIGHT_KM_PER_SECOND, lightReach, ship } from '../lib/light'
 import { holdKey, letGo, pilotPush } from '../lib/pilot'
 import { useOrbital } from '../store'
 import { bodiesOnScreen } from './bodiesOnScreen'
-import { MAX_DISTANCE } from './cameraView'
+import { maxDistance } from './cameraView'
 import { FRAME_ORDER } from './frameOrder'
 import { findNearest, neighbourhoodOf, reachOf, type Home, type Nearest } from './nearestBody'
 import { CLICK_TOLERANCE_PX } from './SelectableBody'
@@ -132,6 +133,7 @@ export function FreeFlight() {
   }, [stage, invalidate])
 
   useFrame((_, delta) => {
+    const { playing, daysPerSecond, trueScale } = useOrbital.getState()
     const seconds = Math.min(delta, LONGEST_FRAME_SECONDS)
     camera.quaternion.setFromEuler(look.current)
 
@@ -152,17 +154,25 @@ export function FreeFlight() {
     if (push.current.length() < STILL && wanted.length() < STILL) {
       push.current.set(0, 0, 0)
       wheel.current = 0
+      ship.kmPerSecond = 0
     } else {
       // The camera looks along its own -z.
       step.set(push.current.x, push.current.y, -push.current.z).applyQuaternion(camera.quaternion)
-      camera.position.addScaledVector(step, cruiseSpeed(nearest.distance) * seconds)
+      step.multiplyScalar(cruiseSpeed(nearest.distance))
+      if (trueScale) {
+        // Nothing is faster than light, and while time stands still, light does not move.
+        const reach = playing ? lightReach(daysPerSecond) : 0
+        step.clampLength(0, reach)
+        ship.kmPerSecond = reach === 0 ? 0 : (step.length() / reach) * LIGHT_KM_PER_SECOND
+      }
+      camera.position.addScaledVector(step, seconds)
       // While paused, a frame is drawn only when something asks for it.
       invalidate()
     }
 
     findNearest(camera.position, nearest)
     if (nearest.id) keepOutside(camera.position, nearest.position, flightLimit(nearest.radius))
-    camera.position.clampLength(0, MAX_DISTANCE)
+    camera.position.clampLength(0, maxDistance())
 
     const planet = neighbourhoodOf(camera.position, home.current)
     // Having left, coming back is like coming to any other planet.

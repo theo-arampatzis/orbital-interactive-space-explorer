@@ -10,6 +10,7 @@ export function FactsPanel() {
   const selectedId = useOrbital((state) => state.selectedId)
   const eclipse = useOrbital((state) => state.eclipse)
   const select = useOrbital((state) => state.select)
+  const trueScale = useOrbital((state) => state.trueScale)
   const panel = useRef<HTMLElement>(null)
 
   // A new body starts at the top, even if the last one was scrolled down.
@@ -41,6 +42,10 @@ export function FactsPanel() {
           Close
         </button>
       </div>
+
+      {trueScale && (
+        <p className="hint">Pick another body to travel there at the speed of light.</p>
+      )}
 
       <dl>
         <Figure

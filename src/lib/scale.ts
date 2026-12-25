@@ -12,22 +12,33 @@ import {
 import { meridianAngle, sharedAxisTilt, skyDirection } from './axis'
 import { LimitedTime, clock, steadyDays } from './clock'
 import { moonOrbitPole, moonVector } from './moon'
-import { orbitPosition } from './orbit'
+import { KM_PER_AU, orbitPosition } from './orbit'
 
 // At true scale the planets would be invisible specks: the Earth is about
 // 11,700 of its own diameters away from the Sun. So sizes and distances each get
 // their own scale. Raising a number to a power below 1 shrinks large values
 // far more than small ones, and never changes their order.
+//
+// The other choice is true scale, where one unit is one km and nothing is changed at all.
+
+let trueScale = false
+/** Everything below follows this. The store sets it, and has the 3D scene built again. */
+export function setTrueScale(on: boolean) {
+  trueScale = on
+}
+export const isTrueScale = () => trueScale
 
 const EARTH_DIAMETER_KM = 12_756
 
 /** Real diameter in km to sphere radius in scene units. The Earth is 0.6. */
 export function sceneRadius(diameterKm: number): number {
+  if (trueScale) return diameterKm / 2
   return 0.6 * (diameterKm / EARTH_DIAMETER_KM) ** 0.45
 }
 
 /** Real distance in au to distance from the Sun in scene units. The Earth is 16.5. */
 export function sceneDistance(distanceAu: number): number {
+  if (trueScale) return distanceAu * KM_PER_AU
   return 16.5 * distanceAu ** 0.42
 }
 
@@ -47,6 +58,7 @@ export function planetPosition(planet: Planet, days: number, result = new Vector
  * at anything near true scale, our Moon's orbit would reach past Venus on this map.
  */
 export function sceneMoonDistance(planet: Planet, distanceKm: number): number {
+  if (trueScale) return distanceKm
   const edgeKm = planet.ring?.outerRadiusKm ?? planet.diameterKm / 2
   return edgeKm * planetScale(planet) * (distanceKm / edgeKm) ** 0.18
 }

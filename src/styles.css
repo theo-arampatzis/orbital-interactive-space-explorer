@@ -86,6 +86,8 @@ h1 {
 
 .modes > .outlined {
   flex: 1;
+  padding-inline: 5px;
+  white-space: nowrap;
   background: var(--panel);
 }
 
@@ -621,6 +623,10 @@ small {
 
   .modes {
     justify-self: end;
+  }
+
+  .modes > .outlined {
+    padding-inline: 12px;
   }
 
   .flight {

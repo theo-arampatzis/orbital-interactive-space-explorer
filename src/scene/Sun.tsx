@@ -47,11 +47,11 @@ export function Sun() {
             </mesh>
           </Spin>
         </group>
+        {/* raycast is off so the glow never catches a click meant for a planet. */}
+        <sprite scale={radius * 4.6} raycast={() => null}>
+          <spriteMaterial map={glow} blending={AdditiveBlending} depthWrite={false} />
+        </sprite>
       </SelectableBody>
-      {/* raycast is off so the glow never catches a click meant for a planet. */}
-      <sprite scale={radius * 4.6} raycast={() => null}>
-        <spriteMaterial map={glow} blending={AdditiveBlending} depthWrite={false} />
-      </sprite>
     </>
   )
 }

@@ -23,6 +23,7 @@ function register(id: BodyId, element: HTMLElement) {
 /** The names beside the bodies. React makes the buttons, and scene/OnScreen.tsx moves them. */
 export function Labels() {
   const selectedId = useOrbital((state) => state.selectedId)
+  const tripTo = useOrbital((state) => state.tripTo)
   const hoveredId = useOrbital((state) => state.hoveredId)
   const watching = useOrbital((state) => state.eclipse !== null)
   const select = useOrbital((state) => state.select)
@@ -41,7 +42,7 @@ export function Labels() {
           ref={(element) => (element ? register(body.id, element) : undefined)}
           type="button"
           className="body-label"
-          data-active={body.id === hoveredId || body.id === selectedId}
+          data-active={body.id === hoveredId || body.id === selectedId || body.id === tripTo}
           // The list of bodies has the same buttons in a sensible order, so
           // the Tab key visits those and skips these.
           tabIndex={-1}

@@ -3,14 +3,13 @@ import { MOONS, PLANETS, SUN } from '../data/bodies'
 import { axisTilt, meridianAngle } from './axis'
 import { steadyDays } from './clock'
 import { moonVector } from './moon'
-import { orbitPosition } from './orbit'
+import { KM_PER_AU, orbitPosition } from './orbit'
 
 // Eclipses are worked out here in real kilometres, never from the picture. In the picture the
 // Moon is far too close and everything but its direction is squeezed, so shadows measured
 // there would be wrong.
 
 const EARTH = PLANETS.find((planet) => planet.id === 'earth')!
-const KM_PER_AU = 149_597_870.7
 /** Sunlight is this old when it gets here, so shadows come from where the Sun was then. */
 const SUNLIGHT_DAYS = 499 / 86_400
 /** From one new moon to the next. */

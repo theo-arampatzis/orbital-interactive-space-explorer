@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import { Matrix4, Vector3, type Group } from 'three'
 import type { Moon as MoonData } from '../data/bodies'
-import { bodyRadius, moonDays, moonOffset, moonOrbitUp, planetOf, sceneMoonDistance } from '../lib/scale'
+import { bodyRadius, moonDays, moonOffset, moonOrbitUp } from '../lib/scale'
 import { openPlanetId, useOrbital } from '../store'
 import { circlePoints } from './circle'
 import { FRAME_ORDER } from './frameOrder'
@@ -50,6 +50,8 @@ export function Moon({ moon }: { moon: MoonData }) {
     body.current.quaternion.setFromRotationMatrix(turn.makeBasis(x, y, z))
 
     // Lay the circle, which is drawn facing +z, square to the direction of the orbit.
+    // Its size is the distance now, so that it goes through the moon.
+    orbit.current?.scale.setScalar(place.current.position.length())
     orbit.current?.lookAt(orbit.current.getWorldPosition(z).add(up))
   }, FRAME_ORDER.bodies)
 
@@ -72,7 +74,6 @@ export function Moon({ moon }: { moon: MoonData }) {
         <group ref={orbit}>
           <Line
             points={ORBIT}
-            scale={sceneMoonDistance(planetOf(moon), moon.distanceKm)}
             color={moon.color}
             lineWidth={1}
             transparent

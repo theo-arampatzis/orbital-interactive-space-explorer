@@ -1,11 +1,12 @@
 import { useEffect, useRef, type ChangeEvent } from 'react'
 import { clockDate, daysFromMs, setClock } from '../lib/clock'
-import { SPEEDS, useOrbital } from '../store'
+import { SPEEDS, TRUE_SCALE_SPEEDS, useOrbital } from '../store'
 
 /** Play or pause, how fast time runs, and the date it has reached. */
 export function TimeControls() {
   const playing = useOrbital((state) => state.playing)
   const daysPerSecond = useOrbital((state) => state.daysPerSecond)
+  const trueScale = useOrbital((state) => state.trueScale)
   const setPlaying = useOrbital((state) => state.setPlaying)
   const setSpeed = useOrbital((state) => state.setSpeed)
   const date = useRef<HTMLInputElement>(null)
@@ -55,7 +56,7 @@ export function TimeControls() {
         value={daysPerSecond}
         onChange={(event) => setSpeed(Number(event.target.value))}
       >
-        {SPEEDS.map((speed) => (
+        {(trueScale ? TRUE_SCALE_SPEEDS : SPEEDS).map((speed) => (
           <option key={speed.label} value={speed.daysPerSecond}>
             {speed.label}
           </option>

@@ -1,6 +1,7 @@
 import { PLANETS, type BodyId, type Planet } from '../data/bodies'
 import { dateFromDays } from './clock'
 import type { Eclipse } from './eclipses'
+import { LIGHT_KM_PER_SECOND } from './light'
 
 const EARTH = PLANETS.find((planet) => planet.id === 'earth')!
 
@@ -32,6 +33,23 @@ export function formatRange(planet: Planet): string {
   const stretch = planet.orbit.eccentricity[0]
   const ends = [1 - stretch, 1 + stretch].map((part) => planet.distanceMillionKm * part)
   return ends.map((km) => distance.format(km)).join(' to ')
+}
+
+/** For example "8 min 19 s" or "4 h 2 min". */
+export function formatDuration(seconds: number): string {
+  if (seconds < 10) return `${seconds.toFixed(1)} s`
+  const s = Math.round(seconds)
+  if (s < 60) return `${s} s`
+  const min = Math.floor(s / 60)
+  return min < 60 ? `${min} min ${s % 60} s` : `${Math.floor(min / 60)} h ${min % 60} min`
+}
+
+/** Slow ones in km per second, and fast ones next to light. */
+export function formatSpeed(kmPerSecond: number): string {
+  const part = kmPerSecond / LIGHT_KM_PER_SECOND
+  if (part > 0.995) return 'the speed of light'
+  if (part >= 0.01) return `${Math.round(part * 100)}% of the speed of light`
+  return `${short.format(kmPerSecond)} km per second`
 }
 
 /** Long orbits in years, short ones in days. */
