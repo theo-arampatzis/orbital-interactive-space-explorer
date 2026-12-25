@@ -2,21 +2,24 @@ import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef, type ComponentRef } from 'react'
 import { MathUtils, PerspectiveCamera, Vector2, Vector3 } from 'three'
-import type { BodyId } from '../data/bodies'
+import { BODIES, type BodyId } from '../data/bodies'
 import { getClearArea, type ClearArea } from '../lib/clearArea'
-import { bodyPlacement } from '../lib/scale'
+import { clock } from '../lib/clock'
+import { bodyPosition, sceneRadius } from '../lib/scale'
 import { useOrbital } from '../store'
+import { FRAME_ORDER } from './frameOrder'
 
 const FLIGHT_SECONDS = 1.8
-// Chosen so that no planet starts hidden behind the Sun or another planet.
 const OVERVIEW_DIRECTION = new Vector3(-0.34, 0.58, 0.94).normalize()
-// On a tall screen the outer planets go to the front, where there is room.
+// Seen from higher up, the orbits fill a tall screen better.
 const TALL_OVERVIEW_DIRECTION = new Vector3(0.64, 0.75, 0.77).normalize()
 const OVERVIEW_DISTANCE = 84
 const MAX_DISTANCE = 240
 const UP = new Vector3(0, 1, 0)
 
 interface View {
+  /** The body this view travels with. The two points below are measured from it. */
+  bodyId: BodyId | null
   target: Vector3
   position: Vector3
   minDistance: number
@@ -33,6 +36,7 @@ function viewOf(id: BodyId | null, screenHeight: number, clear: ClearArea): View
     // In a narrow space stand further back, but not so far that planets vanish.
     const fit = (Math.min(1.9, Math.max(1, clear.height / clear.width)) * screenHeight) / clear.height
     return {
+      bodyId: id,
       target: new Vector3(),
       position: overview.clone().multiplyScalar(Math.min(OVERVIEW_DISTANCE * fit, MAX_DISTANCE)),
       minDistance: 7,
@@ -40,17 +44,18 @@ function viewOf(id: BodyId | null, screenHeight: number, clear: ClearArea): View
     }
   }
 
-  const { position: target, radius } = bodyPlacement(id)
+  const radius = sceneRadius(BODIES.find((body) => body.id === id)!.diameterKm)
   // For a planet, stand partly on the Sun's side so its daylight half is in view.
   const direction =
     id === 'sun'
       ? overview.clone()
-      : target.clone().negate().normalize().applyAxisAngle(UP, 0.9).setY(0.5).normalize()
+      : bodyPosition(id, clock.days).negate().normalize().applyAxisAngle(UP, 0.9).setY(0.5).normalize()
   const fit = screenHeight / Math.min(clear.width, clear.height)
 
   return {
-    target,
-    position: direction.multiplyScalar(radius * 7 * fit).add(target),
+    bodyId: id,
+    target: new Vector3(),
+    position: direction.multiplyScalar(radius * 7 * fit),
     minDistance: radius * 1.5,
     shift: clear.shift,
   }
@@ -61,7 +66,7 @@ function shiftPicture(camera: PerspectiveCamera, width: number, height: number, 
   camera.setViewOffset(width, height, shift.x, shift.y, width, height)
 }
 
-/** Mouse and touch controls, plus the flight to whatever was just selected. */
+/** Mouse and touch controls, the flight to a new selection, and following it. */
 export function CameraRig() {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
   const camera = useThree((state) => state.camera) as PerspectiveCamera
@@ -72,16 +77,23 @@ export function CameraRig() {
   // should not re-render the page 60 times a second.
   const flight = useRef<{ from: View; to: View | null; progress: number } | null>(null)
   const shift = useRef(new Vector2())
+  /** The body the camera travels with, and where that body was last frame. */
+  const followed = useRef<{ id: BodyId | null; position: Vector3 }>({
+    id: null,
+    position: new Vector3(),
+  })
 
   useEffect(() => {
     const orbit = controls.current
     if (!orbit) return
     const skipFlight =
       viewRequest === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const leaving = bodyPosition(followed.current.id, clock.days)
     flight.current = {
       from: {
-        target: orbit.target.clone(),
-        position: camera.position.clone(),
+        bodyId: followed.current.id,
+        target: orbit.target.clone().sub(leaving),
+        position: camera.position.clone().sub(leaving),
         minDistance: 0,
         shift: shift.current.clone(),
       },
@@ -102,12 +114,26 @@ export function CameraRig() {
   function endFlight() {
     if (!flight.current || !controls.current) return
     controls.current.minDistance = flight.current.to?.minDistance ?? 0
+    const id = useOrbital.getState().selectedId
+    followed.current = { id, position: bodyPosition(id, clock.days) }
     flight.current = null
   }
 
   useFrame((_, delta) => {
     const orbit = controls.current
-    if (!flight.current || !orbit) return
+    if (!orbit) return
+
+    if (!flight.current) {
+      // Move the camera exactly as far as its planet moved. The view keeps its
+      // angle and zoom, and dragging works as if the planet stood still.
+      const position = bodyPosition(followed.current.id, clock.days)
+      const moved = position.clone().sub(followed.current.position)
+      orbit.target.add(moved)
+      camera.position.add(moved)
+      followed.current.position = position
+      return
+    }
+
     const { from } = flight.current
     const to = (flight.current.to ??= viewOf(
       useOrbital.getState().selectedId,
@@ -117,17 +143,27 @@ export function CameraRig() {
     const progress = Math.min(1, flight.current.progress + delta / FLIGHT_SECONDS)
     flight.current.progress = progress
 
+    // Both ends of the flight may be moving, so find them again in every frame.
+    const fromBody = bodyPosition(from.bodyId, clock.days)
+    const toBody = bodyPosition(to.bodyId, clock.days)
+    const fromTarget = from.target.clone().add(fromBody)
+    const toTarget = to.target.clone().add(toBody)
+
     const eased = MathUtils.smootherstep(progress, 0, 1)
-    orbit.target.lerpVectors(from.target, to.target, eased)
-    camera.position.lerpVectors(from.position, to.position, eased)
+    orbit.target.lerpVectors(fromTarget, toTarget, eased)
+    camera.position.lerpVectors(
+      from.position.clone().add(fromBody),
+      to.position.clone().add(toBody),
+      eased,
+    )
     // Rise a little mid-flight, so the path goes over the Sun and not through it.
-    camera.position.y += Math.sin(Math.PI * eased) * from.target.distanceTo(to.target) * 0.3
+    camera.position.y += Math.sin(Math.PI * eased) * fromTarget.distanceTo(toTarget) * 0.3
     shift.current.lerpVectors(from.shift, to.shift, eased)
     shiftPicture(camera, size.width, size.height, shift.current)
     orbit.update()
 
     if (progress === 1) endFlight()
-  })
+  }, FRAME_ORDER.camera)
 
   return (
     <OrbitControls

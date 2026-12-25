@@ -1,14 +1,19 @@
 import { useTexture } from '@react-three/drei'
-import { useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { useRef } from 'react'
+import type { Group } from 'three'
 import type { Planet as PlanetData } from '../data/bodies'
+import { clock } from '../lib/clock'
 import { planetPosition, sceneRadius } from '../lib/scale'
+import { FRAME_ORDER } from './frameOrder'
 import { PlanetRing } from './PlanetRing'
 import { SelectableBody } from './SelectableBody'
+import { Spin } from './Spin'
 
 /** One component draws all eight planets. Only the data differs. */
 export function Planet({ planet }: { planet: PlanetData }) {
   const map = useTexture(planet.texture)
-  const position = useMemo(() => planetPosition(planet), [planet])
+  const group = useRef<Group>(null)
   const radius = sceneRadius(planet.diameterKm)
   const tilt = (planet.axialTiltDeg * Math.PI) / 180
 
@@ -20,8 +25,12 @@ export function Planet({ planet }: { planet: PlanetData }) {
     outer: planet.ring.outerRadiusKm * ringScale,
   }
 
+  useFrame(() => {
+    if (group.current) planetPosition(planet, clock.days, group.current.position)
+  }, FRAME_ORDER.bodies)
+
   return (
-    <group position={position}>
+    <group ref={group}>
       <SelectableBody
         id={planet.id}
         name={planet.name}
@@ -29,11 +38,14 @@ export function Planet({ planet }: { planet: PlanetData }) {
         radius={radius}
         outerRadius={ring?.outer}
       >
+        {/* The tilt is outside the spin, so the axis keeps its direction all year. */}
         <group rotation-z={tilt}>
-          <mesh>
-            <sphereGeometry args={[radius, 64, 32]} />
-            <meshStandardMaterial map={map} roughness={1} />
-          </mesh>
+          <Spin periodHours={planet.rotationPeriodHours}>
+            <mesh>
+              <sphereGeometry args={[radius, 64, 32]} />
+              <meshStandardMaterial map={map} roughness={1} />
+            </mesh>
+          </Spin>
           {ring && <PlanetRing {...ring} />}
         </group>
       </SelectableBody>

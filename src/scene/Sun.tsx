@@ -4,6 +4,7 @@ import { AdditiveBlending, CanvasTexture, SRGBColorSpace } from 'three'
 import { SUN } from '../data/bodies'
 import { sceneRadius } from '../lib/scale'
 import { SelectableBody } from './SelectableBody'
+import { Spin } from './Spin'
 
 /** A soft round gradient, drawn once in code so no image file is needed. */
 function createGlowTexture(): CanvasTexture {
@@ -36,10 +37,12 @@ export function Sun() {
       <pointLight intensity={3.4} decay={0} />
       <SelectableBody id="sun" name={SUN.name} color={SUN.color} radius={radius}>
         {/* "Basic" material ignores lights: the Sun shines, nothing shines on it. */}
-        <mesh>
-          <sphereGeometry args={[radius, 64, 32]} />
-          <meshBasicMaterial map={map} />
-        </mesh>
+        <Spin periodHours={SUN.rotationPeriodHours}>
+          <mesh>
+            <sphereGeometry args={[radius, 64, 32]} />
+            <meshBasicMaterial map={map} />
+          </mesh>
+        </Spin>
       </SelectableBody>
       {/* raycast is off so the glow never catches a click meant for a planet. */}
       <sprite scale={radius * 4.6} raycast={() => null}>

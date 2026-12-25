@@ -13,7 +13,11 @@ export function Help() {
           Drag to rotate, scroll or pinch to zoom, right-drag or use two fingers to pan. Select a
           name or a planet to visit it.
         </p>
-        <p>Sizes and distances are compressed to fit the view. The figures are the real ones.</p>
+        <p>
+          Sizes and distances are compressed to fit the view. The figures are the real ones. Planets
+          move at their average speed on round orbits, so their places are close, not exact. From
+          1 day per second up, their spin is slowed down so you can see it.
+        </p>
         {/* The CC BY licence of some maps asks for credit wherever they are shown. */}
         <p>
           Maps: NASA, USGS, Solar System Scope, Shady Tex, NestaEric (some{' '}
