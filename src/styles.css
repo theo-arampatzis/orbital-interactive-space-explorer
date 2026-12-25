@@ -140,6 +140,11 @@ footer {
   font-size: 13px;
 }
 
+footer a {
+  color: inherit;
+  pointer-events: auto;
+}
+
 .error {
   position: absolute;
   inset: 0;
@@ -155,7 +160,7 @@ footer {
   .readout {
     top: auto;
     right: var(--edge);
-    bottom: calc(var(--edge) + 96px);
+    bottom: calc(var(--edge) + 136px);
     left: var(--edge);
     width: auto;
   }
