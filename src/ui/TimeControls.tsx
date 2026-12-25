@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ChangeEvent } from 'react'
-import { clock, clockDate, daysFromMs } from '../lib/clock'
+import { clockDate, daysFromMs, setClock } from '../lib/clock'
 import { SPEEDS, useOrbital } from '../store'
 
 /** Play or pause, how fast time runs, and the date it has reached. */
@@ -29,12 +29,12 @@ export function TimeControls() {
     const field = event.target
     // A half-typed year such as 0202 is out of range, so it is ignored.
     if (!field.value || !field.validity.valid) return
-    clock.days = daysFromMs(Date.parse(`${field.value}T12:00Z`))
+    setClock(daysFromMs(Date.parse(`${field.value}T12:00Z`)))
     setPlaying(false)
   }
 
   function goToNow() {
-    clock.days = daysFromMs(Date.now())
+    setClock(daysFromMs(Date.now()))
   }
 
   return (

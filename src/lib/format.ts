@@ -1,18 +1,37 @@
-import { PLANETS } from '../data/bodies'
+import { PLANETS, type BodyId, type Planet } from '../data/bodies'
+import { dateFromDays } from './clock'
+import type { Eclipse } from './eclipses'
 
 const EARTH = PLANETS.find((planet) => planet.id === 'earth')!
 
 const plain = new Intl.NumberFormat('en')
 const short = new Intl.NumberFormat('en', { maximumSignificantDigits: 3 })
+const distance = new Intl.NumberFormat('en', { maximumSignificantDigits: 4 })
 
 export const formatNumber = (value: number) => plain.format(value)
+
+/** A name inside a sentence: "the Moon", but "Mars". */
+export const inSentence = ({ id, name }: { id: BodyId; name: string }) =>
+  id === 'sun' || id === 'earth' || id === 'moon' ? `the ${name}` : name
+
+export const capitalised = (text: string) => text[0].toUpperCase() + text.slice(1)
+
+/** How many times, for example "11.2" or "333,000". */
+export const formatTimes = (value: number) => short.format(value)
 
 /** For example "11.2 × Earth". Big round figures mean more next to a known one. */
 export function comparedToEarth(
   value: number,
-  figure: 'diameterKm' | 'massE24Kg' | 'distanceAu',
+  figure: 'diameterKm' | 'massE24Kg' | 'distanceMillionKm',
 ): string {
   return `${short.format(value / EARTH[figure])} × Earth`
+}
+
+/** The closest and farthest a planet gets, for example "147.1 to 152.1". */
+export function formatRange(planet: Planet): string {
+  const stretch = planet.orbit.eccentricity[0]
+  const ends = [1 - stretch, 1 + stretch].map((part) => planet.distanceMillionKm * part)
+  return ends.map((km) => distance.format(km)).join(' to ')
 }
 
 /** Long orbits in years, short ones in days. */
@@ -24,4 +43,24 @@ export function formatOrbit(days: number): string {
 export function formatRotation(hours: number): string {
   const length = Math.abs(hours)
   return length < 48 ? `${plain.format(length)} hours` : `${short.format(length / 24)} days`
+}
+
+const day = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
+const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone: 'UTC' })
+
+/** For example "12 August 2026". */
+export const formatDay = (days: number) => day.format(dateFromDays(days))
+
+/** For example "17:46". */
+export const formatTime = (days: number) => time.format(dateFromDays(days))
+
+/** For example "65° N, 25° W". */
+export function formatPlace(latitude: number, longitude: number): string {
+  const ns = `${Math.abs(Math.round(latitude))}° ${latitude < 0 ? 'S' : 'N'}`
+  return `${ns}, ${Math.abs(Math.round(longitude))}° ${longitude < 0 ? 'W' : 'E'}`
+}
+
+/** For example "Total solar eclipse". */
+export function eclipseName({ kind, type }: Eclipse): string {
+  return capitalised(`${type} ${kind} eclipse`)
 }

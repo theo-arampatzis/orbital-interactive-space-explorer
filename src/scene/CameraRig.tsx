@@ -2,10 +2,10 @@ import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef, type ComponentRef } from 'react'
 import { MathUtils, PerspectiveCamera, Vector2, Vector3 } from 'three'
-import { BODIES, type BodyId } from '../data/bodies'
+import { findBody, moonsOf, type BodyId, type Moon, type Planet } from '../data/bodies'
+import { placeToVector, type Eclipse } from '../lib/eclipses'
 import { getClearArea, type ClearArea } from '../lib/clearArea'
-import { clock } from '../lib/clock'
-import { bodyPosition, sceneRadius } from '../lib/scale'
+import { bodyRadius, sceneMoonDistance, shownPosition } from '../lib/scale'
 import { useOrbital } from '../store'
 import { FRAME_ORDER } from './frameOrder'
 
@@ -13,8 +13,8 @@ const FLIGHT_SECONDS = 1.8
 const OVERVIEW_DIRECTION = new Vector3(-0.34, 0.58, 0.94).normalize()
 // Seen from higher up, the orbits fill a tall screen better.
 const TALL_OVERVIEW_DIRECTION = new Vector3(0.64, 0.75, 0.77).normalize()
-const OVERVIEW_DISTANCE = 84
-const MAX_DISTANCE = 240
+const OVERVIEW_DISTANCE = 116
+const MAX_DISTANCE = 360
 const UP = new Vector3(0, 1, 0)
 
 interface View {
@@ -28,7 +28,12 @@ interface View {
 }
 
 /** Works out where the camera should stand to look at a body, or at everything. */
-function viewOf(id: BodyId | null, screenHeight: number, clear: ClearArea): View {
+function viewOf(
+  id: BodyId | null,
+  eclipse: Eclipse | null,
+  screenHeight: number,
+  clear: ClearArea,
+): View {
   const tall = clear.width < clear.height
   const overview = tall ? TALL_OVERVIEW_DIRECTION : OVERVIEW_DIRECTION
 
@@ -44,21 +49,41 @@ function viewOf(id: BodyId | null, screenHeight: number, clear: ClearArea): View
     }
   }
 
-  const radius = sceneRadius(BODIES.find((body) => body.id === id)!.diameterKm)
-  // For a planet, stand partly on the Sun's side so its daylight half is in view.
+  const body = findBody(id)!
+  const radius = bodyRadius(body)
+  // Stand back far enough to have a planet's moons in the picture too.
+  const widest = Math.max(
+    0,
+    ...moonsOf(id).map((moon: Moon) => sceneMoonDistance(body as Planet, moon.distanceKm)),
+  )
+  const distance = eclipse ? radius * 5.5 : Math.max(radius * 7, widest * 2.9)
+  // For a planet or moon, stand partly on the Sun's side so its daylight half is in view.
   const direction =
     id === 'sun'
       ? overview.clone()
-      : bodyPosition(id, clock.days).negate().normalize().applyAxisAngle(UP, 0.9).setY(0.5).normalize()
+      : eclipse
+        ? eclipseDirection(eclipse)
+        : shownPosition(id).negate().normalize().applyAxisAngle(UP, 0.9).setY(0.5).normalize()
   const fit = screenHeight / Math.min(clear.width, clear.height)
 
   return {
     bodyId: id,
     target: new Vector3(),
-    position: direction.multiplyScalar(radius * 7 * fit),
-    minDistance: radius * 1.5,
+    position: direction.multiplyScalar(distance * fit),
+    minDistance: radius * 1.2 + 0.03,
     shift: clear.shift,
   }
+}
+
+/** Where to stand for an eclipse: facing the shadow, but to the side, clear of the other body. */
+function eclipseDirection(eclipse: Eclipse): Vector3 {
+  const sunward = shownPosition(eclipse.kind === 'solar' ? 'earth' : 'moon').negate().normalize()
+  if (eclipse.kind === 'lunar') return sunward.applyAxisAngle(UP, 0.65).setY(0.3).normalize()
+  const side = new Vector3().crossVectors(UP, sunward)
+  return placeToVector(eclipse.latitude, eclipse.longitude, eclipse.peak)
+    .addScaledVector(side, 0.4)
+    .addScaledVector(UP, 0.25)
+    .normalize()
 }
 
 /** Slides the finished picture sideways or up without turning the camera. */
@@ -88,7 +113,8 @@ export function CameraRig() {
     if (!orbit) return
     const skipFlight =
       viewRequest === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const leaving = bodyPosition(followed.current.id, clock.days)
+    // Where that body was drawn last, because the date may have jumped since then.
+    const leaving = followed.current.position
     flight.current = {
       from: {
         bodyId: followed.current.id,
@@ -115,7 +141,7 @@ export function CameraRig() {
     if (!flight.current || !controls.current) return
     controls.current.minDistance = flight.current.to?.minDistance ?? 0
     const id = useOrbital.getState().selectedId
-    followed.current = { id, position: bodyPosition(id, clock.days) }
+    followed.current = { id, position: shownPosition(id) }
     flight.current = null
   }
 
@@ -126,7 +152,7 @@ export function CameraRig() {
     if (!flight.current) {
       // Move the camera exactly as far as its planet moved. The view keeps its
       // angle and zoom, and dragging works as if the planet stood still.
-      const position = bodyPosition(followed.current.id, clock.days)
+      const position = shownPosition(followed.current.id)
       const moved = position.clone().sub(followed.current.position)
       orbit.target.add(moved)
       camera.position.add(moved)
@@ -137,6 +163,7 @@ export function CameraRig() {
     const { from } = flight.current
     const to = (flight.current.to ??= viewOf(
       useOrbital.getState().selectedId,
+      useOrbital.getState().eclipse,
       size.height,
       getClearArea(size.width, size.height),
     ))
@@ -144,8 +171,9 @@ export function CameraRig() {
     flight.current.progress = progress
 
     // Both ends of the flight may be moving, so find them again in every frame.
-    const fromBody = bodyPosition(from.bodyId, clock.days)
-    const toBody = bodyPosition(to.bodyId, clock.days)
+    const fromBody = shownPosition(from.bodyId)
+    followed.current.position = fromBody
+    const toBody = shownPosition(to.bodyId)
     const fromTarget = from.target.clone().add(fromBody)
     const toTarget = to.target.clone().add(toBody)
 

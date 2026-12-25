@@ -1,24 +1,14 @@
-import { useEffect, useRef, type ReactNode } from 'react'
-import { BODIES } from '../data/bodies'
-import { comparedToEarth, formatNumber, formatOrbit, formatRotation } from '../lib/format'
+import { useEffect, useRef } from 'react'
+import { BODIES, moonsOf, type Moon, type Planet } from '../data/bodies'
+import { comparedToEarth, formatNumber, formatOrbit, formatRange, formatRotation } from '../lib/format'
 import { useOrbital } from '../store'
-
-/** One figure, with an optional second line that helps to picture it. */
-function Figure({ label, note, children }: { label: string; note?: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt>{label}</dt>
-      <dd>
-        {children}
-        {note && <small>{note}</small>}
-      </dd>
-    </div>
-  )
-}
+import { EclipsePanel } from './EclipsePanel'
+import { Figure } from './Figure'
 
 /** Everything the app knows about the selected body, and the way to the next one. */
 export function FactsPanel() {
   const selectedId = useOrbital((state) => state.selectedId)
+  const eclipse = useOrbital((state) => state.eclipse)
   const select = useOrbital((state) => state.select)
   const panel = useRef<HTMLElement>(null)
 
@@ -29,9 +19,12 @@ export function FactsPanel() {
 
   const index = BODIES.findIndex((b) => b.id === selectedId)
   const body = BODIES[index]
+  if (eclipse) return <EclipsePanel key={eclipse.peak} eclipse={eclipse} />
   if (!body) return null
 
-  const planet = 'distanceAu' in body ? body : null
+  const planet = 'orbit' in body ? (body as Planet) : null
+  const moon = 'planetId' in body ? (body as Moon) : null
+  const shownMoons = moonsOf(body.id).length
   const isEarth = body.id === 'earth'
   const previous = BODIES[index - 1]
   const next = BODIES[index + 1]
@@ -66,17 +59,32 @@ export function FactsPanel() {
           <>
             <Figure
               label="From the Sun"
-              note={isEarth ? undefined : comparedToEarth(planet.distanceAu, 'distanceAu')}
+              note={isEarth ? undefined : comparedToEarth(planet.distanceMillionKm, 'distanceMillionKm')}
             >
               {formatNumber(planet.distanceMillionKm)} million km
             </Figure>
+            <Figure label="Closest to farthest" note="million km">
+              {formatRange(planet)}
+            </Figure>
             <Figure label="One orbit">{formatOrbit(planet.orbitalPeriodDays)}</Figure>
+          </>
+        )}
+        {moon && (
+          <>
+            <Figure label={`From ${moon.kind.replace('Moon of ', '')}`}>
+              {formatNumber(moon.distanceKm)} km
+            </Figure>
+            <Figure label="One orbit" note={moon.id === 'triton' ? 'goes backwards' : undefined}>
+              {formatOrbit(moon.orbitalPeriodDays)}
+            </Figure>
           </>
         )}
         <Figure
           label="One rotation"
           note={
-            body.id === 'sun'
+            moon
+              ? 'always shows its planet one side'
+              : body.id === 'sun'
               ? 'slower near its poles'
               : body.rotationPeriodHours < 0
                 ? 'spins backwards'
@@ -85,7 +93,14 @@ export function FactsPanel() {
         >
           {formatRotation(body.rotationPeriodHours)}
         </Figure>
-        {planet && <Figure label="Known moons">{planet.knownMoons}</Figure>}
+        {planet && (
+          <Figure
+            label="Known moons"
+            note={planet.knownMoons > shownMoons ? `largest shown here: ${shownMoons}` : undefined}
+          >
+            {planet.knownMoons}
+          </Figure>
+        )}
       </dl>
 
       <h3>Good to know</h3>

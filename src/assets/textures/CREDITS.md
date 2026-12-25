@@ -17,9 +17,19 @@ and adjusted the originals.
 | `uranus.webp` | "[Uranus](https://sketchfab.com/3d-models/uranus-0009a69dbace44608c0bd09af9ba20db)" by [NestaEric](https://sketchfab.com/Nestaeric) | CC BY 4.0 | Cropped to the band half, resized |
 | `neptune.webp` | Solar System Scope | CC BY 4.0 | Resized |
 | `saturn-ring.webp` | [NASA / JPL / Space Science Institute, Cassini PIA07874](https://commons.wikimedia.org/wiki/File:Saturn's_rings_in_visible_light_and_radio.jpg) | Public domain | Read along one radius into a strip of colour and opacity |
+| `moon.webp` | [NASA's Scientific Visualization Studio (Ernie Wright, Noah Petro), CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/), from the Lunar Reconnaissance Orbiter Camera; poles from the LOLA team | Public domain | Resized |
+| `io.webp` | [NASA / JPL / USGS, Voyager 1 and Galileo](https://astrogeology.usgs.gov/search/map/io_galileo_ssi_voyager_color_merged_global_mosaic_1km) | Public domain | Resized. Areas that no spacecraft photographed well are painted in, with an image model, to continue the ground around them |
+| `europa.webp` | [NASA / JPL / USGS, Voyager and Galileo](https://astrogeology.usgs.gov/search/map/europa_voyager_galileo_ssi_global_mosaic_500m) | Public domain | Resized. Areas that no spacecraft photographed well are painted in, with an image model, to continue the ground around them |
+| `ganymede.webp` | [NASA / JPL / USGS, Voyager and Galileo](https://astrogeology.usgs.gov/search/map/ganymede_voyager_galileo_ssi_global_mosaic_1km) | Public domain | Resized. Areas that no spacecraft photographed well are painted in, with an image model, to continue the ground around them |
+| `callisto.webp` | [NASA / JPL / USGS, Voyager and Galileo](https://astrogeology.usgs.gov/search/map/callisto_galileo_voyager_global_mosaic_1km) | Public domain | Resized. Areas that no spacecraft photographed well are painted in, with an image model, to continue the ground around them |
+| `titan.webp` | [NASA / JPL-Caltech / Space Science Institute, Cassini](https://science.nasa.gov/resource/titan-mosaic-the-surface-under-the-haze/), via USGS | Public domain | Resized. Areas that no spacecraft photographed well are painted in, with an image model, to continue the ground around them |
+| `titania.webp` | [NASA / JPL / USGS, Voyager 2 (Tammy Becker)](https://space.jpl.nasa.gov/tmaps/uranus.html) | Public domain | Resized. Areas that no spacecraft photographed well are painted in, with an image model, to continue the ground around them. That includes the whole north |
+| `triton.webp` | [NASA / JPL-Caltech / Lunar and Planetary Institute (Paul Schenk), Voyager 2](https://science.nasa.gov/resource/map-of-triton/) | Public domain | Resized. The far north, which was dark in 1989, is a plain colour |
 
-Two things to know when describing these pictures: the Venus map shows radar
+Some things to know when describing these pictures: the Venus map shows radar
 brightness of the ground under the clouds, not what the eye would see, and the
-Uranus and Neptune maps are more saturated than the real planets.
+Uranus and Neptune maps are more saturated than the real planets. The Titan map is
+infrared, because haze hides the ground from the eye. The painted parts of the moon maps
+are guesses, not observations.
 
 NASA, the USGS and the artists above do not endorse this project.
