@@ -150,6 +150,8 @@ export const useOrbital = create<OrbitalState>()((set, get) => ({
   },
   setScale: (trueScale) => {
     setTrueScale(trueScale)
+    // Everything is built again now, so nobody sees moons and spins go to their real places.
+    setClock(clock.days)
     set((state) => ({
       ...lookAt(state.selectedId ?? state.tripTo, state),
       trueScale,

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { advanceClock, clock, clockDate, daysFromMs, onClockJump, setClock, spinTime } from './clock'
+import { LimitedTime, advanceClock, clock, clockDate, daysFromMs, onClockJump, setClock, spinTime } from './clock'
 
 afterEach(() => setClock(0))
 
@@ -27,25 +27,36 @@ describe('simulated time', () => {
     expect(clock.days).toBeLessThanOrEqual(1)
   })
 
-  it('slows fast spins down, and lets them run on to the right place when paused', () => {
+  it('slows fast spins down, and stops them at once when paused', () => {
     setClock(0)
     const spin = spinTime(1)
     for (let i = 0; i < 37; i++) advanceClock(1 / 60, 100)
     expect(spin.days).toBeLessThan(clock.days)
-    // Whole turns do not show, so only the part of a turn counts.
+    // Whole turns do not show.
     const turn = () => ((spin.days % 1) + 1) % 1
-    let [last, frames, travelled] = [turn(), 0, 0]
-    for (let going = true; going; frames++) {
-      going = advanceClock(1 / 60, 0)
-      const step = (turn() - last + 1) % 1
-      // Never a jump, and never backwards.
-      expect(step).toBeLessThan(0.06)
-      travelled += step
+    const stopped = turn()
+    for (let i = 0; i < 10; i++) advanceClock(1 / 60, 0)
+    expect(turn()).toBeCloseTo(stopped, 9)
+    // A date puts them in their real place.
+    setClock(clock.days)
+    expect(spin.days).toBe(clock.days)
+  })
+
+  it('goes to a lower speed at once, and never faster than before', () => {
+    setClock(0)
+    const moon = new LimitedTime(6.4, 16)
+    for (let i = 0; i < 200; i++) advanceClock(1 / 60, 10)
+    const turn = () => ((moon.days % 16) + 16) % 16
+    let last = turn()
+    for (let i = 0; i < 60 * 60; i++) {
+      advanceClock(1 / 60, 1)
+      const step = (turn() - last + 16) % 16
+      expect(step).toBeGreaterThan(0.79 / 60)
+      expect(step).toBeLessThan(1.21 / 60)
       last = turn()
     }
-    expect(spin.days).toBe(clock.days)
-    expect(travelled).toBeLessThan(1)
-    expect(frames / 60).toBeLessThan(3)
+    // By now it has also made up for the difference.
+    expect(moon.days).toBeCloseTo(clock.days, 9)
   })
 
   it('tells listeners about a jump, until they stop listening', () => {
