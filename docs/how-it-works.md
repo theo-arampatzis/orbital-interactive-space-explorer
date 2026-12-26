@@ -204,15 +204,17 @@ Holds one number, the days since noon on 1 January 2000, and moves it on by a li
 in each frame: real seconds passed times the chosen speed. Using the seconds that
 passed, and not a fixed step, makes time run equally fast on a slow and a fast screen.
 
-Some motions have a speed limit. At 10 days per second the Earth would turn ten
+Some motions would get too fast to see. At 10 days per second the Earth would turn ten
 times a second, or 60 degrees between two frames, and would seem to flicker or run
-backwards, like wheels in a film. So `LimitedTime` gives spins, and the moons of each planet,
-a time of their own that runs no faster than you can follow. All spins slow down by the
-same factor, so Jupiter still spins faster than the Earth. When you slow down,
-each motion has the new speed at once, and makes up for the difference by going a fifth faster or slower until it
-is in its real place. That takes up to about 40 seconds for Titan at 1 day per second. Pause stops everything where
-it is. Choosing a date, **Now** or another scale puts everything in its real place. Before, the motions rushed there
-when you slowed down, which looked as if time first went faster.
+backwards, like wheels in a film. So `LimitedTime` gives each spin and each moon a time of its own.
+At 1 hour per second and slower, that is the real time. Above that, ten times the speed shows as about
+twice the speed. So a higher speed always looks faster, and nothing gets too fast to follow. All spins are slowed by the
+same factor, so Jupiter still spins faster than the Earth. The slower moons, such as Titan, have their real speed up to 1 day per second.
+
+These motions fall behind the date. When you slow down, each has the new speed at once, and then
+goes a fifth faster or slower until it is in its real place. That takes up to about 40 seconds for Titan at 1 day per second. Pause
+stops everything where it is. Choosing a date, **Now** or another scale puts everything in its real place at once.
+A test goes through every change from one speed to another.
 
 ### `lib/labels.ts`: which names to show
 
