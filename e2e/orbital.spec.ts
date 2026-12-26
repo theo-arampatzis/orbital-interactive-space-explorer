@@ -95,7 +95,8 @@ test('runs time, and draws nothing while paused', async ({ page }) => {
   await expect(date).not.toHaveValue(start)
 
   await page.getByRole('button', { name: 'Pause' }).click()
-  await page.waitForTimeout(500)
+  // Spins and moons first run on to their real places.
+  await atRest(page)
   const [stopped, drawn] = [await date.inputValue(), await draws(page)]
   await page.waitForTimeout(500)
   expect(await date.inputValue()).toBe(stopped)

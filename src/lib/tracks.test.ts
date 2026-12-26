@@ -1,4 +1,4 @@
-import { Vector3 } from 'three'
+import { Line3, Vector3 } from 'three'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { findPlace, type PlaceId } from '../data/bodies'
 import saved from '../data/saved/tracks.json'
@@ -7,9 +7,18 @@ import { SPACECRAFT, findCraft, type CraftId } from '../data/spacecraft'
 import { setClock } from './clock'
 import { pathOf, thinOut } from './craftPath'
 import { LIGHT_KM_PER_SECOND } from './light'
-import { KM_PER_AU } from './orbit'
+import { KM_PER_AU, orbitOutline } from './orbit'
 import { ovalOf, smallWorldPosition } from './ovals'
-import { bodyRadius, craftDistances, craftPlainPosition, craftPosition, setTrueScale, shownPosition } from './scale'
+import {
+  bodyRadius,
+  compress,
+  craftDistances,
+  craftFarPosition,
+  craftPlainPosition,
+  craftPosition,
+  setTrueScale,
+  shownPosition,
+} from './scale'
 import { momentDays, setTracks, trackDays, trackPlace, trackSpan } from './tracks'
 
 beforeAll(() => setTracks(saved as never))
@@ -113,7 +122,40 @@ describe('spacecraft on the map', () => {
   })
 })
 
+const piece = new Line3()
+const nearest = new Vector3()
+function distanceToLine(line: Vector3[], point: Vector3): number {
+  let best = Infinity
+  for (let i = 1; i < line.length; i++) {
+    piece.set(line[i - 1], line[i])
+    best = Math.min(best, piece.closestPointToPoint(point, true, nearest).distanceTo(point))
+  }
+  return best
+}
+
 describe('the lines of the paths', () => {
+  it('have the craft on them, except where a planet is in the way', () => {
+    for (const craft of SPACECRAFT) {
+      const [from, to] = trackSpan(craft.id)
+      for (const closeUp of [true, false]) {
+        const lines = pathOf(craft, closeUp)
+        for (let i = 0; i <= 500; i++) {
+          const days = from + ((to - from) * i) / 500
+          const place = closeUp ? craftPosition(craft, days) : craftFarPosition(craft, days)
+          setClock(days)
+          const atPlanet = craft.visits.some((id) => {
+            // Around a planet it is drawn outside of it, while the line follows the planet itself.
+            const reach = closeUp ? 8 : bodyRadius(findPlace(id)!) + 0.11
+            return shownPosition(id).distanceTo(place) < reach
+          })
+          if (atPlanet) continue
+          const off = Math.min(...lines.map((line) => distanceToLine(line, place)))
+          expect(off, `${craft.id}, day ${days}, ${closeUp}`).toBeLessThan(0.1)
+        }
+      }
+    }
+  })
+
   it('have few points, and still follow the path', () => {
     let points = 0
     for (const craft of SPACECRAFT) {
@@ -137,7 +179,8 @@ describe('asteroids and Pluto', () => {
   it('have the distance that NASA gives', () => {
     for (const world of SMALL_WORLDS) {
       const km = ovalOf(world, 9_855).semiMajorAxisAu[0] * KM_PER_AU
-      expect(km / 1e6 / world.distanceMillionKm, world.id).toBeCloseTo(1, 1)
+      // The Sun itself moves a little, which the oval of far Pluto shows the most.
+      expect(Math.abs(km / 1e6 / world.distanceMillionKm - 1), world.id).toBeLessThan(0.08)
     }
   })
 
@@ -154,6 +197,30 @@ describe('asteroids and Pluto', () => {
     // It really is 38,000 km. The app's Earth is a simpler one, and can be off by a few times that.
     expect(best.km).toBeLessThan(400_000)
     expect(ovalOf(apophis, momentDays('2029-06-01')).semiMajorAxisAu[0]).toBeGreaterThan(1)
+  })
+
+  it('never jump, and stay on the line of their orbit', () => {
+    for (const world of SMALL_WORLDS) {
+      let last = compress(smallWorldPosition(world, -16_000))
+      let step = 0
+      for (let days = -15_999; days < 18_000; days++) {
+        const place = compress(smallWorldPosition(world, days))
+        const next = place.distanceTo(last)
+        // The Earth really does bend the way of Apophis on that day in 2029.
+        const bend = world.id === 'apophis' && Math.abs(days - momentDays('2029-04-13')) < 2
+        if (step && !bend) expect(Math.abs(next - step), `${world.id}, day ${days}`).toBeLessThan(0.02)
+        step = next
+        last = place
+      }
+      // OrbitPath draws the line again after 60 days.
+      for (let days = -14_000; days < 16_000; days += 700) {
+        const orbit = ovalOf(world, days)
+        if (ovalOf(world, days + 60) !== orbit) continue
+        const line = orbitOutline(orbit, days, 256).map(compress)
+        const off = distanceToLine(line, compress(smallWorldPosition(world, days + 60)))
+        expect(off, `${world.id}, day ${days}`).toBeLessThan(bodyRadius(world) / 2)
+      }
+    }
   })
 
   it('moves smoothly from one oval to the next', () => {

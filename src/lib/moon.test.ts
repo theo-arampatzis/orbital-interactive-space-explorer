@@ -2,6 +2,7 @@ import { MathUtils, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { MOONS, PLANETS } from '../data/bodies'
 import { skyDirection } from './axis'
+import { toScene } from './orbit'
 import { daysFromMs, steadyDays } from './clock'
 import { moonOrbitPole, moonVector } from './moon'
 import {
@@ -53,6 +54,45 @@ describe('the other moons', () => {
       const lean = moonOrbitUp(m, 0).angleTo(skyDirection(poleRaDeg, poleDecDeg))
       // JPL gives 157.3 degrees for Triton. Going backwards, that is 22.7 the other way up.
       expect(Math.abs(MathUtils.radToDeg(lean) - (m.id === 'triton' ? 22.7 : 0)), m.name).toBeLessThan(0.8)
+    }
+  })
+
+  // Asked from JPL Horizons, for noon on a day in 1969, 1990, 2026 and 2048: the direction from the planet.
+  it('are where JPL says', () => {
+    const places: [id: string, days: number, x: number, y: number, z: number][] = [
+      ['io', -11122, -0.7001, 0.7138, 0.0150],
+      ['io', -3528, 0.6343, -0.7728, -0.0189],
+      ['io', 9856, 0.6945, 0.7186, 0.0360],
+      ['io', 17582, 0.1447, 0.9888, 0.0376],
+      ['europa', -11122, -0.4362, -0.8993, -0.0310],
+      ['europa', -3528, 0.7199, 0.6927, 0.0426],
+      ['europa', 9856, 0.9995, 0.0243, 0.0206],
+      ['europa', 17582, -0.7205, -0.6921, -0.0433],
+      ['ganymede', -11122, 0.8857, 0.4636, 0.0256],
+      ['ganymede', -3528, -0.9999, 0.0099, -0.0101],
+      ['ganymede', 9856, 0.3310, 0.9427, 0.0409],
+      ['ganymede', 17582, 0.9116, 0.4099, 0.0301],
+      ['callisto', -11122, 0.2610, -0.9649, -0.0300],
+      ['callisto', -3528, 0.4353, -0.9000, -0.0242],
+      ['callisto', 9856, 0.2227, -0.9745, -0.0275],
+      ['callisto', 17582, -0.1544, -0.9875, -0.0322],
+      ['titan', -11122, 0.7295, -0.6338, 0.2572],
+      ['titan', -3528, 0.6404, 0.6551, -0.4010],
+      ['titan', 9856, -0.9943, 0.0939, 0.0505],
+      ['titan', 17582, 0.9883, 0.0700, -0.1354],
+      ['titania', -11122, -0.0394, 0.1486, 0.9881],
+      ['titania', -3528, 0.9615, -0.2318, -0.1476],
+      ['titania', 9856, -0.7259, 0.0634, -0.6849],
+      ['titania', 17582, 0.4723, 0.0200, 0.8812],
+      ['triton', -11122, 0.6610, -0.3415, -0.6682],
+      ['triton', -3528, -0.3658, -0.7749, -0.5155],
+      ['triton', 9856, -0.1257, 0.6826, 0.7199],
+      ['triton', 17582, -0.5697, -0.8104, -0.1371],
+    ]
+    for (const [id, days, x, y, z] of places) {
+      const off = MathUtils.radToDeg(moonOffset(moon(id), days).angleTo(toScene(x, y, z)))
+      // Titan's orbit is a little oval, and a circle here.
+      expect(off, `${id}, day ${days}`).toBeLessThan(id === 'titan' ? 3.5 : 1.3)
     }
   })
 

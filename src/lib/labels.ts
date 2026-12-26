@@ -12,7 +12,12 @@ export interface LabelBox {
   shown: boolean
   y: number
   isBelow: boolean
+  /** Seconds that it can still be seen while it fades out. It has to move with its body until then. */
+  fading: number
 }
+
+/** As long as the fade in styles.css. */
+export const FADE_SECONDS = 0.2
 
 /** A name needs this much free space around it to appear or change sides, so it cannot flicker. */
 const NEW_PLACE_GAP = 6
@@ -43,7 +48,8 @@ function fits(labels: LabelBox[], index: number, isBelow: boolean): boolean {
 export function chooseLabels(labels: LabelBox[]): void {
   for (let i = 0; i < labels.length; i++) {
     const label = labels[i]
-    const side = label.shown && label.isBelow
+    // A name that has only just gone comes back on the same side.
+    const side = (label.shown || label.fading > 0) && label.isBelow
     let free = false
     if (label.wanted) {
       if (fits(labels, i, side)) {
@@ -57,4 +63,10 @@ export function chooseLabels(labels: LabelBox[]): void {
     label.shown = free
     label.y = label.isBelow ? label.below : label.above
   }
+}
+
+/** Fades a name on by one frame. True while it is hidden, but not gone yet. */
+export function fadeLabel(label: LabelBox, seconds: number): boolean {
+  label.fading = label.shown ? FADE_SECONDS : Math.max(0, label.fading - seconds)
+  return !label.shown && label.fading > 0
 }

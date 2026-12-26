@@ -115,9 +115,10 @@ The file of paths is fetched only when somebody first asks for the spacecraft.
 ### `lib/ovals.ts`: asteroids and Pluto
 
 These do follow ovals, but the planets keep pulling them a little to the side. JPL's oval for one
-day is slowly less right for other days. So there is one for every four years, and the app takes the
-nearest. For Apophis there is one for just before 13 April 2029 and one for just after, because on that day the
-Earth bends its orbit.
+day is slowly less right for other days. So there is one for every four years, or for every year if the
+asteroid comes near the Earth. In between, one changes evenly into the next. The app used to switch to the nearest
+one, and then an asteroid jumped a little on that day. For Apophis there is one for just before 13 April 2029 and
+one for just after, because on that day the Earth bends its orbit.
 
 ### `lib/moon.ts`: our Moon
 
@@ -134,7 +135,8 @@ Greenwich, Greenwich faces the Sun.
 
 The seven other moons use the same figures for their *place*. Each always shows its planet the
 same side. So if you know which way that side points, you know where the planet is, and that
-gives you where the moon is.
+gives you where the moon is. The IAU's figures alone put the moons up to 4 degrees off, so the turns are
+adjusted to JPL's places for 1960 to 2050. Triton's whole orbit also swings round, once in about 690 years.
 
 ### `lib/scale.ts`: from kilometres to scene units
 
@@ -150,7 +152,8 @@ Spacecraft need one more trick. The map draws Jupiter hundreds of times too larg
 would vanish inside it. `craftPosition` moves it outwards near the planets it visits, by a rule much like that of the moons,
 and fades that out farther away. The direction from the planet stays the real one.
 The line of its path does the same close up. In the view of the whole system the line is the plain curve, because
-so many small bends would only distract there.
+so many small bends would only distract there. The craft then follows that curve too (`craftFarPosition`), and only
+goes along the outside of a planet that is in the way.
 
 **True scale** is a switch in the same file. When it is on, each function gives back the real
 number, and one unit is one kilometre. The planets, moons, orbits and camera all ask this file, so
@@ -205,8 +208,9 @@ Some motions have a speed limit. At 10 days per second the Earth would turn ten
 times a second, or 60 degrees between two frames, and would seem to flicker or run
 backwards, like wheels in a film. So `LimitedTime` gives spins, and the moons of each planet,
 a time of their own that runs no faster than you can follow. All spins slow down by the
-same factor, so Jupiter still spins faster than the Earth. When you pause or slow down, these
-times jump to the real one, so a still picture is right for its date.
+same factor, so Jupiter still spins faster than the Earth. When you pause or slow down, each
+motion runs on to its real place and comes to rest there in about two seconds, so a still picture is right for its
+date. At first they jumped there, and Titan could leap to the other side of Saturn.
 
 ### `lib/labels.ts`: which names to show
 
@@ -214,6 +218,9 @@ On a phone the inner planets are so close together that their names would cover 
 goes through the names from the most important to the least. Each goes above its planet, or
 below if that is taken, or away if both are. A name needs a little extra space to come back,
 or it would flicker when two planets pass each other.
+
+A name fades out when its moon goes behind the planet. It keeps moving with the moon while it fades. At first it
+stopped where it was, and then jumped to where the moon came out, which looked as if the moon itself got stuck.
 
 ### `store.ts`: what is selected, and how time runs
 
@@ -493,7 +500,7 @@ view, in exchange for true proportions. The panel always shows the real figures.
 **Are the positions real?**
 The directions are, closely. JPL gives its planet formula an error of well under one degree
 for 1800 to 2050. The moons other than ours are on round orbits here, which puts them up to a few
-degrees off. Outside those years everything slowly gets less exact.
+degrees off: about 1, and 3.5 for Titan, whose real orbit is the least round. Outside those years everything slowly gets less exact.
 
 **How do you know the eclipses are right?**
 There is a test with NASA's table of ten years of eclipses. The code never sees the table while

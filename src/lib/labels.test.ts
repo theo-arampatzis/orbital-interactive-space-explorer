@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chooseLabels, type LabelBox } from './labels'
+import { chooseLabels, fadeLabel, type LabelBox } from './labels'
 
 const label = (x: number, y: number, more: Partial<LabelBox> = {}): LabelBox => ({
   x,
@@ -11,6 +11,7 @@ const label = (x: number, y: number, more: Partial<LabelBox> = {}): LabelBox => 
   height: 20,
   wanted: true,
   shown: false,
+  fading: 0,
   ...more,
 })
 const shown = (labels: LabelBox[]) => {
@@ -53,5 +54,26 @@ describe('names on the screen', () => {
     expect(shown(labels)).toEqual([true, true])
     labels[1].x = 52
     expect(shown(labels)).toEqual([true, true])
+  })
+
+  // Titan passed behind Saturn in a few frames. Its name stopped there, and then jumped after it.
+  it('keeps a name moving while it fades, and on the same side when it comes back', () => {
+    const name = label(0, 0, { below: 50, isBelow: true, shown: true })
+    fadeLabel(name, 1 / 60)
+    name.wanted = false
+    for (let i = 0; i < 3; i++) {
+      name.below += 5
+      chooseLabels([name])
+      expect(fadeLabel(name, 1 / 60)).toBe(true)
+      expect(name.y).toBe(name.below)
+    }
+    name.wanted = true
+    chooseLabels([name])
+    expect(name.y).toBe(name.below)
+
+    name.wanted = false
+    chooseLabels([name])
+    for (let i = 0; i < 30; i++) fadeLabel(name, 1 / 60)
+    expect(name.fading).toBe(0)
   })
 })

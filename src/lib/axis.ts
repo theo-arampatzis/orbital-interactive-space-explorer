@@ -41,6 +41,9 @@ export function sharedAxisTilt(axis: Axis): Readonly<Quaternion> {
   return tilt
 }
 
+/** How long one full turn takes. */
+export const turnDays = ({ meridianDegPerDay }: Axis) => 360 / Math.abs(meridianDegPerDay)
+
 /** How far a body has turned around its axis, in radians. */
 export function meridianAngle({ meridianDeg, meridianDegPerDay }: Axis, days: number): number {
   return MathUtils.degToRad((meridianDeg + meridianDegPerDay * days) % 360)
