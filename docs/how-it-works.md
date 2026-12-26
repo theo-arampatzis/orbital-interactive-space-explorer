@@ -330,7 +330,9 @@ a thin line. `CameraRig.tsx` brings the camera there.
 
 `OrbitControls` handles rotating, zooming and panning. When a body is selected,
 this component flies the camera there over 1.8 seconds, starting and ending
-gently. Dragging during the flight takes over at once. People who have asked
+gently. It turns evenly from the old view to the new one (`turnBetween`). At first it looked at a point that
+moved from one body to the other. When that point passed close by the camera, the picture swung round in an
+instant. The facts open when the camera stops. Dragging during the flight takes over at once. People who have asked
 their device for reduced motion get a jump instead of a flight.
 
 After the flight the camera travels with the planet: in each frame it moves exactly as
@@ -396,12 +398,13 @@ A second, small 3D view that shows two bodies at one scale. Its camera has no pe
 - `FactsPanel` shows the figures and facts for the selected body, with buttons for
   the one before and after it.
 - `CraftPanel` shows a spacecraft: its timeline, how far away it is and how long its radio signal
-  needs. Each moment of the timeline is a button that sets the date and goes there.
+  needs. Each moment of the timeline is a button that sets the date and goes there. Picking a craft
+  in a year before its launch sets the date to today, so that there is something to see.
   `SmallWorldPanel` shows an asteroid.
 - `Modes` has the buttons for the asteroids, the spacecraft and true scale. Only one group is shown at a time, so that the
   view stays readable.
 - `EclipsesDialog` lists the next eclipses, and `EclipsePanel` takes the place of the facts
-  while one plays. `EclipseView` draws what you would see in the sky, in real proportions.
+  while one plays. Another date ends it, and then time runs at its usual speed again. `EclipseView` draws what you would see in the sky, in real proportions.
 - `CompareDialog` puts two bodies side by side.
 - `Dialog` is the window both use. It is the browser's own `<dialog>`, which handles the Tab and
   Esc keys and the focus.

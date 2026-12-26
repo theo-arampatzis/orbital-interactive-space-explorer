@@ -18,13 +18,26 @@ export function FactsPanel() {
   const selectedId = useOrbital((state) => state.selectedId)
   const eclipse = useOrbital((state) => state.eclipse)
   const select = useOrbital((state) => state.select)
-  const arriving = useOrbital((state) => state.arriving)
+  const waiting = useOrbital((state) => state.factsWait)
   const panel = useRef<HTMLElement>(null)
 
   // A new body starts at the top, even if the last one was scrolled down.
   useEffect(() => {
     panel.current?.scrollTo(0, 0)
   }, [selectedId])
+
+  // Facts that wait are not on the page, which takes the focus from a button in them. Give it back.
+  const focused = useRef<Element | null>(null)
+  useEffect(() => {
+    if (waiting) {
+      focused.current = panel.current?.contains(document.activeElement) ? document.activeElement : null
+    } else {
+      if (document.activeElement === document.body && focused.current instanceof HTMLElement) {
+        focused.current.focus({ preventScroll: true })
+      }
+      focused.current = null
+    }
+  }, [waiting])
 
   if (eclipse) return <EclipsePanel key={eclipse.peak} eclipse={eclipse} />
   if (!selectedId) return null
@@ -37,7 +50,7 @@ export function FactsPanel() {
   const craft = findCraft(selectedId)
 
   return (
-    <section className={`facts panel ${arriving ? WAITING : ''}`} ref={panel} aria-label="Facts">
+    <section className={`facts panel ${waiting ? WAITING : ''}`} ref={panel} aria-label="Facts">
       {craft ? (
         <CraftPanel craft={craft} />
       ) : world ? (

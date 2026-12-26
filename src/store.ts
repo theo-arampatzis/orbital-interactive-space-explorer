@@ -2,10 +2,10 @@ import { create } from 'zustand'
 import { planetIdOf, type PlaceId } from './data/bodies'
 import { findSmallWorld } from './data/smallWorlds'
 import { findCraft, type CraftId } from './data/spacecraft'
-import { setClock } from './lib/clock'
+import { clock, daysFromMs, setClock } from './lib/clock'
 import type { Eclipse } from './lib/eclipses'
 import { setTrueScale } from './lib/scale'
-import { loadTracks, momentDays, trackSpan } from './lib/tracks'
+import { loadTracks, momentDays, phaseOf, trackSpan } from './lib/tracks'
 
 /** Slow enough to watch a shadow cross the Earth, in about half a minute. */
 const ECLIPSE_SPEED = 1 / 144
@@ -47,8 +47,10 @@ interface OrbitalState {
   tripTo: PlaceId | null
   /** True once the camera has reached the selected body. */
   arrived: boolean
-  /** True while the camera slows down in front of it after a trip. The facts wait until that is done. */
+  /** True while the camera slows down in front of it after a trip. */
   arriving: boolean
+  /** True while the camera is on its way to something new. Its facts open when the camera stops. */
+  factsWait: boolean
   /** Goes up on every request, so choosing the same body again re-centres it. */
   viewRequest: number
   /** The body under the mouse pointer. */
@@ -57,6 +59,8 @@ interface OrbitalState {
   loaded: boolean
   /** The eclipse on show, if any. The Earth or the Moon is then selected too. */
   eclipse: Eclipse | null
+  /** Whether time ran before the eclipse, to go on like that afterwards. */
+  playedBefore: boolean
   /** The asteroids or the spacecraft, if they are on show. */
   group: Group | null
   /** True when the paths of the spacecraft did not arrive. */
@@ -69,8 +73,8 @@ interface OrbitalState {
   select: (id: PlaceId | null) => void
   /** Ends a trip near its goal. The camera slows down from there, and then the facts open. */
   arrive: () => void
-  /** The camera calls this at the end of its flight. */
-  setArrived: () => void
+  /** The camera calls this at the end of its flight, or when someone takes hold of it before that. */
+  endMove: (arrived: boolean) => void
   setScale: (trueScale: boolean) => void
   hover: (id: PlaceId | null) => void
   setLoaded: () => void
@@ -85,14 +89,18 @@ interface OrbitalState {
 }
 
 /** The change that makes the camera go straight to a body, or to the view of everything. */
-const lookAt = (id: PlaceId | null, { viewRequest }: OrbitalState) => ({
+const lookAt = (id: PlaceId | null, state: OrbitalState) => ({
   tripTo: null,
   selectedId: id,
   arrived: false,
   arriving: false,
+  // Facts that are open already stay open, such as for another moment of the same mission.
+  factsWait: !stillPreferred && (id !== state.selectedId || state.factsWait),
   eclipse: null,
+  // At the speed of an eclipse, the planets would seem to stand still.
+  ...(state.eclipse && { daysPerSecond: MAP_SPEED, playing: state.playedBefore }),
   replay: false,
-  viewRequest: viewRequest + 1,
+  viewRequest: state.viewRequest + 1,
 })
 
 /** A moment of a mission. The saved path begins shortly after the launch, so not before that. */
@@ -108,17 +116,22 @@ export const useOrbital = create<OrbitalState>()((set, get) => ({
   trueScale: false,
   arrived: false,
   arriving: false,
+  factsWait: false,
   viewRequest: 0,
   hoveredId: null,
   loaded: false,
   eclipse: null,
+  playedBefore: true,
   group: null,
   groupFailed: false,
   replay: false,
   // People who have asked their device for reduced motion start time themselves.
   playing: !stillPreferred,
   daysPerSecond: MAP_SPEED,
-  select: (id) =>
+  select: (id) => {
+    const craft = findCraft(id)
+    // After an old mission it can be a year in which this one has not been launched yet.
+    if (craft && id !== get().selectedId && phaseOf(craft, clock.days) === 'waiting') setClock(daysFromMs(Date.now()))
     set((state) => {
       // The view of everything is a map, and not a place to set off from. The same goes for the
       // way in from there, or a quick second choice would start hours away.
@@ -128,8 +141,9 @@ export const useOrbital = create<OrbitalState>()((set, get) => ({
       if (!isTrip || stillPreferred) return { ...lookAt(id, state), group }
       // While time stands still, light does not move, so a trip starts time too.
       return { tripTo: id, selectedId: null, arriving: false, playing: true, replay: false, group }
-    }),
-  setArrived: () => set({ arrived: true, arriving: false }),
+    })
+  },
+  endMove: (arrived) => set({ arrived, arriving: false, factsWait: false }),
   arrive: () => {
     const { tripTo } = get()
     if (tripTo) set((state) => ({ ...lookAt(tripTo, state), arriving: true }))
@@ -152,9 +166,11 @@ export const useOrbital = create<OrbitalState>()((set, get) => ({
     set((state) => ({
       tripTo: null,
       arriving: false,
+      factsWait: !stillPreferred,
       trueScale: false,
       replay: false,
       eclipse,
+      playedBefore: state.eclipse ? state.playedBefore : state.playing,
       selectedId: eclipse.kind === 'solar' ? 'earth' : 'moon',
       viewRequest: state.viewRequest + 1,
       playing: !stillPreferred,

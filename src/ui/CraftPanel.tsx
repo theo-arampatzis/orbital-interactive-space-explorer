@@ -15,10 +15,10 @@ const [before, after] = [new Vector3(), new Vector3()]
 function Now({ craft, days }: { craft: Spacecraft; days: number }) {
   const phase = phaseOf(craft, days)
   if (phase === 'waiting') {
-    return <p className="hint">On this date it is still on the Earth. Pick a moment below to see it fly.</p>
+    return <p className="hint">On this date it is still on the Earth. Pick a moment above to see it fly.</p>
   }
   if (phase === 'over') {
-    return <p className="hint">{craft.ending} Pick a moment below to see it fly.</p>
+    return <p className="hint">{craft.ending} Pick a moment above to see it fly.</p>
   }
   // How far it gets in a minute gives its speed. The path may end within that minute.
   const step = 1 / 1440

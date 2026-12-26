@@ -60,7 +60,11 @@ test('opens without a loading message or anything cut off', async ({ page }) => 
 
 test('visits a planet from the list and comes back', async ({ page }) => {
   await inList(page, 'Saturn').click()
-  await expect(page.getByRole('heading', { name: 'Saturn' })).toBeVisible()
+  // The facts open when the camera has stopped.
+  const saturn = page.locator('h2', { hasText: 'Saturn' })
+  await expect(saturn).toBeAttached()
+  expect(await saturn.isVisible()).toBe(false)
+  await expect(saturn).toBeVisible()
   await expect(name(page, 'Titan')).toHaveAttribute('data-shown', 'true')
   await page.getByRole('region', { name: 'Facts' }).getByRole('button', { name: 'Titan' }).click()
   await expect(page.getByRole('heading', { name: 'Titan' })).toBeVisible()
@@ -141,6 +145,16 @@ test('plays an eclipse', async ({ page }) => {
   await expect(name(page, 'Jupiter')).toHaveCount(0)
   await panel.getByRole('button', { name: 'Close' }).click()
   await expect(page.getByRole('heading', { name: 'Earth' })).toBeVisible()
+  // Time stood still at the deepest moment. Afterwards it runs as it did before, which was not at all.
+  await expect(page.getByLabel(/^Speed/)).toHaveValue('10')
+  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible()
+
+  // Another date is no longer the day of the eclipse.
+  await page.getByRole('button', { name: 'Eclipses' }).click()
+  await page.getByRole('button', { name: /Total solar eclipse/ }).first().click()
+  await expect(panel).toBeVisible()
+  await page.getByRole('button', { name: 'Now' }).click()
+  await expect(panel).toHaveCount(0)
 })
 
 test('compares two bodies', async ({ page }) => {
@@ -224,6 +238,11 @@ test('goes through the mission of a spacecraft', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
   await facts.getByRole('button', { name: 'Go to the spacecraft' }).click()
   await expect(facts.getByRole('button', { name: 'Play the whole mission' })).toBeVisible()
+
+  // In that year Europa Clipper had not been launched, so the date goes to today.
+  await inList(page, 'Europa Clipper').click()
+  await expect(page.getByRole('heading', { name: 'Europa Clipper' })).toBeVisible()
+  await expect(facts).not.toContainText('still on the Earth')
 })
 
 test('says so when a mission is over', async ({ page }) => {
