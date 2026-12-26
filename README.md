@@ -7,9 +7,9 @@ Three Fiber), Zustand and Vite.
 **[Open the live site](https://theo-arampatzis.github.io/orbital-interactive-space-explorer/)**. It updates by
 itself after each merge into `main` ([how](.github/workflows/publish.yml)).
 
-[![The whole solar system, with every planet on its orbit](docs/images/overview.jpg)](https://theo-arampatzis.github.io/orbital-interactive-space-explorer/)
+[![The whole solar system, with every planet on its orbit](docs/images/whole-system.jpg)](https://theo-arampatzis.github.io/orbital-interactive-space-explorer/)
 
-![Saturn with its rings, and its facts beside it](docs/images/saturn.jpg)
+![Saturn with its rings, and its facts beside it](docs/images/saturn-and-facts.jpg)
 
 | | |
 |---|---|
