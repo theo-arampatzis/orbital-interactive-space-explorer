@@ -11,6 +11,12 @@ itself after each merge into `main` ([how](.github/workflows/publish.yml)).
 
 ![Saturn with its rings, and its facts beside it](docs/images/saturn.jpg)
 
+| | |
+|---|---|
+| ![Voyager 2 flying past Saturn, with the timeline of its mission](docs/images/spacecraft.jpg) **Spacecraft**, with every step of their missions | ![The asteroid belt between Mars and Jupiter, and the orbit of Pluto](docs/images/asteroids.jpg) **Asteroids** and Pluto |
+| ![The total solar eclipse of 12 August 2026, on the globe and as seen from the ground](docs/images/eclipse.jpg) **Eclipses**, on the globe and from the ground | ![The Earth beside Jupiter at true size, with their figures](docs/images/compare.jpg) **Compare** two bodies at true size |
+| ![Travelling to Jupiter at the speed of light, with Jupiter still a dot](docs/images/true-scale.jpg) **True scale**, at the speed of light | <img src="docs/images/phone.jpg" width="200" alt="Jupiter and its facts on a phone"> On a **phone** |
+
 **Status: milestones 1 to 5 of 6 are done, and so is most of 6, the polish.** The planets follow their real oval
 orbits, with the eight largest moons around them. You can watch any solar or lunar
 eclipse, and compare two bodies at their true sizes. You can also pause time, change its
