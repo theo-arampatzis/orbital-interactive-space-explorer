@@ -26,7 +26,7 @@ export function Help() {
             In the normal view, sizes and distances are compressed to fit, and far planets are drawn
             larger so that you can find them. The figures are the real ones. Planets and moons are where they
             really are on the date, to within a few degrees. Spacecraft are drawn far too large, and clear of the planets they pass. Their paths after today are plans. At high speeds spins and fast moons are
-            slowed down so you can see them. Eclipse shadows are worked out from real sizes and
+            slowed down so you can see them. Pick a date to see them in their real places. Eclipse shadows are worked out from real sizes and
             distances, not from this view.
           </p>
           {/* The CC BY licence of some maps asks for credit wherever they are shown. */}

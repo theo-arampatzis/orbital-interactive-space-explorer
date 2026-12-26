@@ -25,16 +25,15 @@ export const clock = {
   days: daysFromMs(Date.now()),
 }
 
-/** Once it may, a motion makes up what is left of its lag by this part per second. */
-const CATCH_UP = 3
-/** A lag smaller than this part of a turn cannot be seen, so then the motion is exactly right again. */
-const NO_LAG = 0.0005
+/** A motion that is off its real place goes this part faster or slower until it is there. Too little to notice. */
+const CATCH_UP = 0.2
 
 /**
  * Time for a turning motion that has a speed limit. A planet that turns too far between two
  * frames seems to flicker or run backwards, like the wheels of a car in a film. So above
- * the limit this time runs behind the real one. Back below it, or when paused, the motion runs on
- * to its right place and comes to rest there. After that, what you see is right for the date.
+ * the limit this time runs behind the real one. Back below it, the motion has the chosen speed at
+ * once, and makes up for the difference little by little. A pause stops it where it is. Going to a
+ * date puts it in its real place.
  */
 export class LimitedTime {
   days = clock.days
@@ -46,18 +45,17 @@ export class LimitedTime {
     limitedTimes.push(this)
   }
 
-  /** Follows the clock, which has just moved on from `before`. True while it still has to catch up. */
-  advance(before: number, seconds: number, daysPerSecond: number): boolean {
+  /** Follows the clock, which has just moved on from `before`. */
+  advance(before: number, seconds: number, daysPerSecond: number) {
     if (daysPerSecond > this.maxDaysPerSecond) {
       this.days += seconds * this.maxDaysPerSecond
-      return false
+      return
     }
-    // Always 0 or less: it is behind, so that it never has to turn back.
-    let lag = (this.days - before) % this.turnDays
-    lag *= Math.exp(-CATCH_UP * seconds)
-    if (Math.abs(lag) < this.turnDays * NO_LAG) lag = 0
-    this.days = clock.days + lag
-    return lag !== 0
+    // The short way to the real place, forwards or backwards: at most half a turn.
+    let lag = this.days - before
+    lag -= Math.round(lag / this.turnDays) * this.turnDays
+    const most = seconds * daysPerSecond * CATCH_UP
+    this.days = clock.days + lag - Math.min(most, Math.max(-most, lag))
   }
 }
 const limitedTimes: LimitedTime[] = []
@@ -71,16 +69,12 @@ export function spinTime(turnDays: number): LimitedTime {
   return time
 }
 
-/** Moves the clock on by one frame. A speed of 0 is a pause. True while a motion still has to catch up. */
-export function advanceClock(frameSeconds: number, daysPerSecond: number): boolean {
+/** Moves the clock on by one frame. A speed of 0 is a pause. */
+export function advanceClock(frameSeconds: number, daysPerSecond: number) {
   const seconds = Math.min(frameSeconds, LONGEST_FRAME_SECONDS)
   const before = clock.days
   clock.days += seconds * daysPerSecond
-  let catchingUp = false
-  for (const time of limitedTimes) {
-    if (time.advance(before, seconds, daysPerSecond)) catchingUp = true
-  }
-  return catchingUp
+  for (const time of limitedTimes) time.advance(before, seconds, daysPerSecond)
 }
 
 /** Goes straight to another time. */

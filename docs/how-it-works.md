@@ -208,9 +208,11 @@ Some motions have a speed limit. At 10 days per second the Earth would turn ten
 times a second, or 60 degrees between two frames, and would seem to flicker or run
 backwards, like wheels in a film. So `LimitedTime` gives spins, and the moons of each planet,
 a time of their own that runs no faster than you can follow. All spins slow down by the
-same factor, so Jupiter still spins faster than the Earth. When you pause or slow down, each
-motion runs on to its real place and comes to rest there in about two seconds, so a still picture is right for its
-date. At first they jumped there, and Titan could leap to the other side of Saturn.
+same factor, so Jupiter still spins faster than the Earth. When you slow down,
+each motion has the new speed at once, and makes up for the difference by going a fifth faster or slower until it
+is in its real place. That takes up to about 40 seconds for Titan at 1 day per second. Pause stops everything where
+it is. Choosing a date, **Now** or another scale puts everything in its real place. Before, the motions rushed there
+when you slowed down, which looked as if time first went faster.
 
 ### `lib/labels.ts`: which names to show
 
