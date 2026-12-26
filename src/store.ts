@@ -4,7 +4,7 @@ import { findSmallWorld } from './data/smallWorlds'
 import { findCraft, type CraftId } from './data/spacecraft'
 import { clock, daysFromMs, setClock } from './lib/clock'
 import type { Eclipse } from './lib/eclipses'
-import { setTrueScale } from './lib/scale'
+import { setCloseUp, setTrueScale } from './lib/scale'
 import { loadTracks, momentDays, phaseOf, trackSpan } from './lib/tracks'
 
 /** Slow enough to watch a shadow cross the Earth, in about half a minute. */
@@ -213,6 +213,9 @@ export const useOrbital = create<OrbitalState>()((set, get) => ({
   setPlaying: (playing) => set({ playing }),
   setSpeed: (daysPerSecond) => set({ daysPerSecond }),
 }))
+
+// A whole mission is seen from afar, also when its spacecraft is selected.
+useOrbital.subscribe(({ selectedId, replay }) => setCloseUp(replay ? null : selectedId))
 
 /** The planet whose moons are listed, named and given lines: where you are, or are going. */
 export const openPlanetId = ({ selectedId, tripTo }: OrbitalState) =>

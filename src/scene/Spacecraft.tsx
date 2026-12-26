@@ -5,7 +5,7 @@ import type { Group } from 'three'
 import { SPACECRAFT, type Spacecraft as SpacecraftData } from '../data/spacecraft'
 import { clock } from '../lib/clock'
 import { pathOf } from '../lib/craftPath'
-import { bodyRadius, craftPosition } from '../lib/scale'
+import { bodyRadius, craftShownPosition } from '../lib/scale'
 import { phaseOf } from '../lib/tracks'
 import { showsCraft, useOrbital } from '../store'
 import { CraftModel } from './CraftModel'
@@ -42,7 +42,7 @@ function Spacecraft({ craft }: { craft: SpacecraftData }) {
   useFrame(() => {
     const flies = phaseOf(craft, clock.days) === 'flying'
     if (flies !== flying) setFlying(flies)
-    if (flies && place.current) craftPosition(craft, clock.days, place.current.position)
+    if (flies && place.current) craftShownPosition(craft, clock.days, place.current.position)
   }, FRAME_ORDER.bodies)
 
   return (

@@ -4,7 +4,7 @@ import { Vector3, type PerspectiveCamera } from 'three'
 import { BODIES, findBody, planetIdOf, type Place, type PlaceId } from '../data/bodies'
 import { SMALL_WORLDS } from '../data/smallWorlds'
 import { SPACECRAFT } from '../data/spacecraft'
-import { chooseLabels, type LabelBox } from '../lib/labels'
+import { chooseLabels, fadeLabel, type LabelBox } from '../lib/labels'
 import { useOrbital } from '../store'
 import { bodiesOnScreen, labelsOnScreen, type BodyOnScreen } from './bodiesOnScreen'
 
@@ -16,6 +16,8 @@ const SMALLEST_SMALL_RADIUS_PX = 3
 const SMALLEST_DOT_PX = 2
 const SMALLEST_SMALL_DOT_PX = 1.4
 const LABEL_GAP_PX = 5
+/** After a pause in drawing the first frame would seem very long, and end the fade of a name at once. */
+const LONGEST_FRAME_SECONDS = 0.1
 /** The selection ring is this much wider than what it goes around. */
 export const RING_SIZE = 1.2
 
@@ -97,7 +99,7 @@ export function OnScreen() {
     })
   }, [invalidate])
 
-  useFrame(({ camera, size: { width, height } }) => {
+  useFrame(({ camera, size: { width, height } }, delta) => {
     const state = useOrbital.getState()
     const { hoveredId, eclipse, trueScale } = state
     // On a trip, the name of where it goes matters most.
@@ -127,13 +129,19 @@ export function OnScreen() {
     }
     chooseLabels(labels)
 
+    let fading = false
     for (const label of labelsOnScreen.values()) {
       const { style, dataset } = label.element
       dataset.shown = String(label.shown)
-      if (label.shown) {
+      const fades = fadeLabel(label, Math.min(delta, LONGEST_FRAME_SECONDS))
+      if (fades) fading = true
+      // Also while it fades out. Otherwise the name of a moon that goes behind its planet would stop
+      // for a moment, and then jump to where the moon comes out again.
+      if (label.shown || fades) {
         style.transform = `translate(${label.x.toFixed(1)}px, ${label.y.toFixed(1)}px) translate(-50%, -100%)`
       }
     }
+    if (fading) invalidate()
   })
 
   return null

@@ -8,11 +8,11 @@ import {
   type Place,
   type PlaceId,
   type Planet,
-  type PlanetId,
+  type Swing,
 } from '../data/bodies'
 import { findSmallWorld } from '../data/smallWorlds'
 import { findCraft, type Spacecraft } from '../data/spacecraft'
-import { meridianAngle, sharedAxisTilt, skyDirection } from './axis'
+import { meridianAngle, sharedAxisTilt, skyDirection, turnDays } from './axis'
 import { LimitedTime, clock, steadyDays } from './clock'
 import { moonOrbitPole, moonVector } from './moon'
 import { KM_PER_AU, orbitPosition } from './orbit'
@@ -107,6 +107,7 @@ export function moonOffset(moon: Moon, days: number, result = new Vector3()): Ve
     const angle = meridianAngle(moon.axis, steady) + Math.PI
     result.set(Math.cos(angle), 0, -Math.sin(angle)).applyQuaternion(sharedAxisTilt(moon.axis))
     result.multiplyScalar(moon.distanceKm)
+    if (moon.swing) swingRound(moon.swing, steady, result)
   } else {
     moonVector(steady, result)
   }
@@ -116,21 +117,34 @@ export function moonOffset(moon: Moon, days: number, result = new Vector3()): Ve
 /** The direction square to a moon's orbit. */
 export function moonOrbitUp(moon: Moon, days: number, result = new Vector3()): Vector3 {
   if (!moon.axis) return moonOrbitPole(steadyDays(days), result)
-  return skyDirection(moon.axis.poleRaDeg, moon.axis.poleDecDeg, result)
+  skyDirection(moon.axis.poleRaDeg, moon.axis.poleDecDeg, result)
+  return moon.swing ? swingRound(moon.swing, steadyDays(days), result) : result
+}
+
+const swingAxis = new Vector3()
+
+/** Turns a direction as far as a moon's whole orbit has swung round since the day its figures are for. */
+function swingRound({ aroundRaDeg, aroundDecDeg, degPerCentury, fromDay }: Swing, days: number, result: Vector3) {
+  skyDirection(aroundRaDeg, aroundDecDeg, swingAxis)
+  return result.applyAxisAngle(swingAxis, MathUtils.degToRad((degPerCentury * (days - fromDay)) / 36_525))
 }
 
 /**
- * The time each planet's moons run on. Io goes around in under two days, so at 10 days per
+ * The time each moon runs on. Io goes around in under two days, so at 10 days per
  * second it would only flicker. The limit lets the fastest moon of a planet go around once in
  * 2.5 seconds, and slows its other moons by just as much, so they keep their rhythm.
  */
 const moonTimes = new Map(
-  PLANETS.map((planet) => {
-    const periods = moonsOf(planet.id).map((moon) => moon.orbitalPeriodDays)
-    return [planet.id, new LimitedTime(Math.min(...periods) * 0.4)]
+  PLANETS.flatMap((planet) => {
+    const moons = moonsOf(planet.id)
+    const limit = Math.min(...moons.map((moon) => moon.orbitalPeriodDays)) * 0.4
+    return moons.map((moon) => {
+      const time = new LimitedTime(limit, moon.axis ? turnDays(moon.axis) : moon.orbitalPeriodDays)
+      return [moon.id, time] as const
+    })
   }),
 )
-export const moonDays = (planetId: PlanetId) => moonTimes.get(planetId)!.days
+export const moonDays = (moon: Moon) => moonTimes.get(moon.id)!.days
 
 /** Where anything but a spacecraft or a moon really is, in au from the Sun. */
 function realPosition(id: PlaceId, days: number, result: Vector3): Vector3 {
@@ -151,12 +165,37 @@ export function craftPlainPosition(craft: Spacecraft, days: number, result = new
   return compress(result.copy(km).divideScalar(KM_PER_AU).add(host))
 }
 
+/**
+ * Where a spacecraft is drawn from afar: on the plain curve, which is also its line there. The line may lead
+ * through the enlarged planet. There the craft goes along the outside of the planet, so that it stays in sight.
+ */
+export function craftFarPosition(craft: Spacecraft, days: number, result = new Vector3()): Vector3 {
+  craftPlainPosition(craft, days, result)
+  for (const id of craft.visits) {
+    compress(realPosition(id, days, host))
+    const clear = bodyRadius(findPlace(id)!) + CRAFT_RADIUS
+    if (result.distanceTo(host) < clear) return result.sub(host).setLength(clear).add(host)
+  }
+  return result
+}
+
+let closeUpId: PlaceId | null = null
+/** The spacecraft that the camera is with, if any. The store sets it. */
+export function setCloseUp(id: PlaceId | null) {
+  closeUpId = id
+}
+
+/** Where a spacecraft is drawn now. This has to fit the line that scene/Spacecraft.tsx draws for it. */
+export function craftShownPosition(craft: Spacecraft, days: number, result = new Vector3()): Vector3 {
+  return trueScale || craft.id === closeUpId ? craftPosition(craft, days, result) : craftFarPosition(craft, days, result)
+}
+
 const real = new Vector3()
 const host = new Vector3()
 const offset = new Vector3()
 
 /**
- * Where a spacecraft is drawn. At true scale that is simply where it is. The map draws planets
+ * Where a spacecraft is drawn close up. At true scale that is simply where it is. The map draws planets
  * hundreds of times too large, so a craft that flies past one would vanish inside it. Near the
  * bodies it visits, it is therefore moved outwards, by a scale like that of the moons but a stronger
  * one, so that its path bends as little as possible. Its direction from the planet stays the real one.
@@ -209,14 +248,14 @@ export function shownPosition(id: PlaceId | null, result = new Vector3()): Vecto
   const craft = findCraft(id)
   if (craft) {
     const at = craftHost(craft, clock.days)
-    return at ? shownPosition(at, result) : craftPosition(craft, clock.days, result)
+    return at ? shownPosition(at, result) : craftShownPosition(craft, clock.days, result)
   }
   const world = findSmallWorld(id)
   if (world) return compress(smallWorldPosition(world, clock.days, result))
   const body = findBody(id)
   if (!body || body.id === 'sun') return result.set(0, 0, 0)
   if (!('planetId' in body)) return planetPosition(body as Planet, clock.days, result)
-  moonOffset(body, moonDays(body.planetId), fromPlanet)
+  moonOffset(body, moonDays(body), fromPlanet)
   return planetPosition(planetOf(body), clock.days, result).add(fromPlanet)
 }
 const fromPlanet = new Vector3()

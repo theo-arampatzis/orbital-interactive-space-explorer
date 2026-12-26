@@ -38,7 +38,7 @@ export function Moon({ moon }: { moon: MoonData }) {
 
   useFrame(() => {
     if (!place.current || !body.current) return
-    const days = moonDays(moon.planetId)
+    const days = moonDays(moon)
     moonOffset(moon, days, place.current.position)
 
     moonOrbitUp(moon, days, up)

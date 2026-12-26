@@ -17,6 +17,7 @@ function register(id: PlaceId, element: HTMLElement) {
     wanted: false,
     shown: false,
     isBelow: false,
+    fading: 0,
   })
   return () => {
     labelsOnScreen.delete(id)

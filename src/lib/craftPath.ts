@@ -35,10 +35,12 @@ export function pathOf(craft: SpacecraftData, closeUp: boolean): Vector3[][] {
         line.push(place(craft, days[i - 1] + (gap * step) / steps))
       }
     }
+    line.push(place(craft, end))
     if (!stays) continue
     // Hundreds of loops would be a tangle. It goes around the Sun with its planet, so show that.
     lines.push((line = []))
     for (let day = end; day < last; day += 30) line.push(planetPosition(planet as Planet, day))
+    line.push(planetPosition(planet as Planet, last))
   }
   const tolerance = sceneDistance(1) * (closeUp ? FINE_CLOSE_UP : FINE)
   return lines.filter((points) => points.length > 1).map((points) => thinOut(points, tolerance))

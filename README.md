@@ -93,7 +93,7 @@ The figures in the panel are the real ones, and **Compare** shows true sizes.
 | Direction of each planet from the Sun | Real for the date, from JPL's formula for 1800 to 2050 |
 | Tilt and direction of each axis | Real |
 | Which side of the Earth faces the Sun | Real when paused, or at 1 hour per second or slower |
-| Places of the moons | Real to a few degrees around today, on round orbits. Our Moon is far more exact |
+| Places of the moons | Real to about 1 degree from 1960 to 2050, and Titan to 3.5, on round orbits. Our Moon is far more exact |
 | Eclipse dates, types and shadows | Worked out from real sizes and distances. Within 2 minutes of NASA's times for 2021 to 2030 |
 | The Moon's distance during an eclipse | **Not real.** It is drawn far too close, so the picture alone would give the wrong shadow |
 | Brightness of the red Moon | **Not real.** It is drawn brighter, so that you can see it |

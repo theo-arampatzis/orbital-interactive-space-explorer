@@ -3,13 +3,16 @@ import { useFrame } from '@react-three/fiber'
 import { useMemo, useState } from 'react'
 import { Vector3 } from 'three'
 import type { OrbitElements, PlaceId } from '../data/bodies'
+import { findSmallWorld } from '../data/smallWorlds'
 import { clock } from '../lib/clock'
 import { orbitOutline, orbitOutlineFrom } from '../lib/orbit'
 import { compress, isTrueScale } from '../lib/scale'
 import { useOrbital } from '../store'
 
-/** Orbits slowly change shape and turn, by less than the line is wide in this time. */
+/** Orbits slowly change shape and turn. In this time a planet's moves by less than the line is wide. */
 const REDRAW_DAYS = 3650
+/** The planets pull asteroids off their ovals much faster. */
+const REDRAW_SMALL_DAYS = 60
 /** At true scale the line is finest at the planet, so it is drawn again this often per orbit. */
 const REDRAWS_PER_ORBIT = 300
 
@@ -34,7 +37,7 @@ export function OrbitPath({ body, orbitOn, hidden = false }: Props) {
   const [drawnFor, setDrawnFor] = useState(clock.days)
   const orbit = orbitOn(drawnFor)
   const { origin, points } = useMemo(() => outline(orbit, drawnFor), [orbit, drawnFor])
-  const redrawDays = isTrueScale() ? body.orbitalPeriodDays / REDRAWS_PER_ORBIT : REDRAW_DAYS
+  const redrawDays = isTrueScale() ? body.orbitalPeriodDays / REDRAWS_PER_ORBIT : findSmallWorld(body.id) ? REDRAW_SMALL_DAYS : REDRAW_DAYS
 
   useFrame(() => {
     // An asteroid can also change to another oval, on a day of its own.

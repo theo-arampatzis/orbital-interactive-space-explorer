@@ -27,12 +27,25 @@ describe('simulated time', () => {
     expect(clock.days).toBeLessThanOrEqual(1)
   })
 
-  it('slows fast spins down, and makes them right again when paused', () => {
+  it('slows fast spins down, and lets them run on to the right place when paused', () => {
     setClock(0)
-    advanceClock(0.1, 100)
-    expect(spinTime.days).toBeLessThan(clock.days)
-    advanceClock(0.1, 0)
-    expect(spinTime.days).toBe(clock.days)
+    const spin = spinTime(1)
+    for (let i = 0; i < 37; i++) advanceClock(1 / 60, 100)
+    expect(spin.days).toBeLessThan(clock.days)
+    // Whole turns do not show, so only the part of a turn counts.
+    const turn = () => ((spin.days % 1) + 1) % 1
+    let [last, frames, travelled] = [turn(), 0, 0]
+    for (let going = true; going; frames++) {
+      going = advanceClock(1 / 60, 0)
+      const step = (turn() - last + 1) % 1
+      // Never a jump, and never backwards.
+      expect(step).toBeLessThan(0.06)
+      travelled += step
+      last = turn()
+    }
+    expect(spin.days).toBe(clock.days)
+    expect(travelled).toBeLessThan(1)
+    expect(frames / 60).toBeLessThan(3)
   })
 
   it('tells listeners about a jump, until they stop listening', () => {

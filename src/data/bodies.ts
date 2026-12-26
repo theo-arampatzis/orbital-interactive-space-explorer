@@ -75,6 +75,15 @@ export interface OrbitElements {
   nodeLongitudeDeg: Drifting
 }
 
+/** The slow turn of a moon's whole orbit around a direction in the sky. */
+export interface Swing {
+  aroundRaDeg: number
+  aroundDecDeg: number
+  degPerCentury: number
+  /** The day the moon's axis is given for. */
+  fromDay: number
+}
+
 interface Body {
   id: BodyId
   name: string
@@ -130,6 +139,8 @@ export interface Moon extends Body {
    * Earth's Moon has none here, because lib/moon.ts works out its place far more exactly.
    */
   axis: Axis | null
+  /** Only Triton's orbit swings round fast enough to see. */
+  swing?: Swing
 }
 
 // Sources
@@ -151,8 +162,9 @@ export interface Moon extends Body {
 //   Moons:
 //     Size and distance: JPL, https://ssd.jpl.nasa.gov/sats/phys_par/ and .../sats/elem/
 //     Mass: worked out from the GM figures on the first of those pages
-//     Axes: the IAU report above. Triton's axis swings round once in 688 years, so its
-//     figures here are the ones for 2026.
+//     Axes: the directions are from the IAU report above. The turns, and all of Triton's figures, are
+//     fitted to the places that JPL Horizons gives for 1960 to 2050, because the
+//     IAU's turns put these moons 0.4 to 3.8 degrees to one side of there.
 //   Textures and ring radii: src/assets/textures/CREDITS.md
 
 export const SUN: Star = {
@@ -472,8 +484,8 @@ export const MOONS: Moon[] = [
     axis: {
       poleRaDeg: 268.05,
       poleDecDeg: 64.5,
-      meridianDeg: 200.39,
-      meridianDegPerDay: 203.4889538,
+      meridianDeg: 199.953,
+      meridianDegPerDay: 203.4889583,
     },
     facts: [
       'It has more active volcanoes than any other world we know, hundreds of them.',
@@ -495,8 +507,8 @@ export const MOONS: Moon[] = [
     axis: {
       poleRaDeg: 268.08,
       poleDecDeg: 64.51,
-      meridianDeg: 36.022,
-      meridianDegPerDay: 101.3747235,
+      meridianDeg: 34.484,
+      meridianDegPerDay: 101.3747251,
     },
     facts: [
       'Under its ice there is probably a salty ocean, with about twice as much water as all the oceans of the Earth.',
@@ -518,8 +530,8 @@ export const MOONS: Moon[] = [
     axis: {
       poleRaDeg: 268.2,
       poleDecDeg: 64.57,
-      meridianDeg: 44.064,
-      meridianDegPerDay: 50.3176081,
+      meridianDeg: 41.656,
+      meridianDegPerDay: 50.3176073,
     },
     facts: [
       'It is the largest moon in the solar system, wider than the planet Mercury.',
@@ -541,8 +553,8 @@ export const MOONS: Moon[] = [
     axis: {
       poleRaDeg: 268.72,
       poleDecDeg: 64.83,
-      meridianDeg: 259.51,
-      meridianDegPerDay: 21.5710715,
+      meridianDeg: 260.37,
+      meridianDegPerDay: 21.5710727,
     },
     facts: [
       'It has more craters than almost any other world, because its surface has hardly changed in billions of years.',
@@ -564,8 +576,8 @@ export const MOONS: Moon[] = [
     axis: {
       poleRaDeg: 39.4827,
       poleDecDeg: 83.4279,
-      meridianDeg: 186.5855,
-      meridianDegPerDay: 22.5769768,
+      meridianDeg: 188.663,
+      meridianDegPerDay: 22.5769754,
     },
     facts: [
       'It is the only moon with a thick atmosphere, and it has rivers and lakes of liquid methane.',
@@ -587,8 +599,8 @@ export const MOONS: Moon[] = [
     axis: {
       poleRaDeg: 257.43,
       poleDecDeg: -15.1,
-      meridianDeg: 77.74,
-      meridianDegPerDay: -41.3514316,
+      meridianDeg: 78.466,
+      meridianDegPerDay: -41.3514151,
     },
     facts: [
       'It is the largest moon of Uranus, about half as wide as our Moon.',
@@ -608,11 +620,13 @@ export const MOONS: Moon[] = [
     distanceKm: 354_800,
     orbitalPeriodDays: 5.877,
     axis: {
-      poleRaDeg: 304.2,
-      poleDecDeg: 20.6,
-      meridianDeg: 293.96,
-      meridianDegPerDay: -61.2572637,
+      poleRaDeg: 304.4,
+      poleDecDeg: 20.7,
+      meridianDeg: 310.708,
+      meridianDegPerDay: -61.2586976,
     },
+    // Once in about 690 years around the axis of Neptune.
+    swing: { aroundRaDeg: 299.36, aroundDecDeg: 43.46, degPerCentury: 52.5, fromDay: 9855 },
     facts: [
       'It is the only large moon that orbits backwards. Neptune probably captured it.',
       'Its surface is about −235 °C, and still it has geysers, which throw out nitrogen.',

@@ -232,19 +232,32 @@ const SMALL_WORLDS = {
   pluto: '999',
 }
 const every4Years = Array.from({ length: 26 }, (_, i) => toDays(`${1950 + 4 * i}-01-01`))
-// The Earth bends the orbit of Apophis on 13 April 2029. One oval is for just before, one for after.
-const apophisDays = ['1990-01-01', '2000-01-01', '2010-01-01', '2018-01-01', '2024-01-01', '2027-06-01', '2029-03-14', '2029-05-13', '2032-01-01', '2036-01-01'].map(toDays)
+// The Earth pulls at these two each time they come near, so they need more.
+const everyYear = Array.from({ length: 101 }, (_, i) => toDays(`${1950 + i}-01-01`))
+// It bends the orbit of Apophis on 13 April 2029. One oval is for just before, one for after.
+const bend = ['2029-03-14', '2029-05-13'].map(toDays)
+const DAYS = {
+  bennu: everyYear,
+  apophis: [...everyYear.filter((day) => day < bend[0]), ...bend, ...everyYear.filter((day) => day > bend[1])],
+}
 
 const ovals = {}
 for (const [id, number] of Object.entries(SMALL_WORLDS)) {
-  const days = id === 'apophis' ? apophisDays : every4Years
-  const rows = await askHorizons({
-    COMMAND: number,
-    EPHEM_TYPE: 'ELEMENTS',
-    CENTER: '500@10',
-    TLIST: days.map((day) => day + EPOCH_JD).join(' '),
-    OUT_UNITS: 'AU-D',
-  })
+  const days = DAYS[id] ?? every4Years
+  const rows = []
+  // JPL answers for 80 days at most, and leaves out the rest without a word.
+  for (let i = 0; i < days.length; i += 50) {
+    const part = days.slice(i, i + 50)
+    const answer = await askHorizons({
+      COMMAND: number,
+      EPHEM_TYPE: 'ELEMENTS',
+      CENTER: '500@10',
+      TLIST: part.map((day) => day + EPOCH_JD).join(' '),
+      OUT_UNITS: 'AU-D',
+    })
+    if (answer.length !== part.length) throw new Error(`${id}: ${answer.length} of ${part.length} days`)
+    rows.push(...answer)
+  }
   // The columns: day, date, EC, QR, IN, OM, W, Tp, N, MA, TA, A, AD, PR.
   ovals[id] = rows.map((cells) => {
     const [EC, , IN, OM, W, , , MA, , A] = cells.slice(2).map(Number)

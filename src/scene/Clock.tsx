@@ -5,9 +5,10 @@ import { FRAME_ORDER } from './frameOrder'
 
 /** Draws nothing. It moves the simulated time on before each frame is drawn. */
 export function Clock() {
-  useFrame((_, delta) => {
+  useFrame(({ invalidate }, delta) => {
     const { playing, daysPerSecond } = useOrbital.getState()
-    advanceClock(delta, playing ? daysPerSecond : 0)
+    // While paused, frames are drawn only on request. Moons and spins may still have to come to rest.
+    if (advanceClock(delta, playing ? daysPerSecond : 0)) invalidate()
   }, FRAME_ORDER.clock)
 
   return null
