@@ -8,7 +8,9 @@ export default defineConfig({
   // Test machines have no graphics card. 3D works there, but slowly: the trip at the speed of
   // light alone takes 40 to 60 seconds.
   timeout: 120_000,
-  expect: { timeout: 15_000 },
+  // Facts open at the end of a flight of the camera, which has at least 18 pictures. With two tests at
+  // once, such a machine can need up to a second for each.
+  expect: { timeout: 30_000 },
   workers: 2,
   reporter: 'list',
   use: {
