@@ -87,3 +87,19 @@ export function zoomBetween(from: Vector3, to: Vector3, part: number, result: Ve
   return result.copy(along).applyQuaternion(turn.slerp(STRAIGHT, 1 - turned)).multiplyScalar(distance)
 }
 const STRAIGHT = new Quaternion()
+
+/**
+ * The direction to look in, part of the way from one to another. It turns level, like a head does:
+ * the short way round to the left or right, and evenly up or down.
+ */
+export function turnBetween(from: Vector3, to: Vector3, part: number, result: Vector3): Vector3 {
+  const heading = Math.atan2(from.x, from.z)
+  const around = Math.atan2(to.x, to.z) - heading
+  const short = Math.atan2(Math.sin(around), Math.cos(around))
+  const height = (direction: Vector3) => Math.atan2(direction.y, Math.hypot(direction.x, direction.z))
+  const start = height(from)
+  const up = start + (height(to) - start) * part
+  const level = Math.cos(up)
+  const angle = heading + short * part
+  return result.set(Math.sin(angle) * level, Math.sin(up), Math.cos(angle) * level)
+}

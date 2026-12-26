@@ -1,7 +1,7 @@
 import { Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { LIGHT_KM_PER_SECOND } from '../lib/light'
-import { ARRIVAL_SECONDS, arrivalSpeed, comeToRest, keepOutside, steerPast, tripSpeed, zoomBetween } from './steering'
+import { ARRIVAL_SECONDS, arrivalSpeed, comeToRest, keepOutside, steerPast, tripSpeed, turnBetween, zoomBetween } from './steering'
 
 describe('a trip at true scale', () => {
   it('takes light as long as it should from the Sun to the Earth, and stops there', () => {
@@ -63,5 +63,23 @@ describe('a trip at true scale', () => {
     const middle = zoomBetween(new Vector3(1e9, 0, 0), new Vector3(0, 1e5, 0), 0.5, new Vector3())
     expect(middle.length()).toBeCloseTo(1e7, -2)
     expect(zoomBetween(new Vector3(5, 1, 0), new Vector3(1, 2, 3), 1, middle).distanceTo(new Vector3(1, 2, 3))).toBeLessThan(1e-9)
+  })
+})
+
+describe('turning the camera on the map', () => {
+  it('goes the short way round, evenly, even to look the opposite way', () => {
+    const at = (degrees: number) => new Vector3(Math.sin((degrees * Math.PI) / 180), 0, Math.cos((degrees * Math.PI) / 180))
+    const [from, to] = [at(170).setY(-0.4), at(-20).setY(-0.6)]
+    let last = from.clone().normalize()
+    let turned = 0
+    for (let i = 1; i <= 100; i++) {
+      const next = turnBetween(from, to, i / 100, new Vector3())
+      const step = (last.angleTo(next) * 180) / Math.PI
+      expect(step).toBeLessThan(2)
+      turned += step
+      last = next
+    }
+    expect(last.angleTo(to)).toBeLessThan(1e-6)
+    expect(turned).toBeLessThan(180)
   })
 })

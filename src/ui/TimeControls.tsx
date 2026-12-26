@@ -25,16 +25,24 @@ export function TimeControls() {
     return () => clearInterval(timer)
   }, [])
 
+  /** An eclipse is a view of one day, so another date ends it. */
+  function leaveEclipse() {
+    const { eclipse, selectedId, select } = useOrbital.getState()
+    if (eclipse) select(selectedId)
+  }
+
   /** Goes to the chosen date and stops there, so there is time to look. */
   function handleDate(event: ChangeEvent<HTMLInputElement>) {
     const field = event.target
     // A half-typed year such as 0202 is out of range, so it is ignored.
     if (!field.value || !field.validity.valid) return
+    leaveEclipse()
     setClock(daysFromMs(Date.parse(`${field.value}T12:00Z`)))
     setPlaying(false)
   }
 
   function goToNow() {
+    leaveEclipse()
     setClock(daysFromMs(Date.now()))
   }
 

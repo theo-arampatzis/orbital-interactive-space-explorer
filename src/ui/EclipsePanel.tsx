@@ -1,3 +1,4 @@
+import { WAITING } from '../lib/clearArea'
 import { setClock } from '../lib/clock'
 import type { Eclipse } from '../lib/eclipses'
 import { eclipseName, formatDay, formatPlace, formatTime } from '../lib/format'
@@ -26,6 +27,7 @@ const WHAT_HAPPENS: Record<string, string> = {
 export function EclipsePanel({ eclipse }: { eclipse: Eclipse }) {
   const select = useOrbital((state) => state.select)
   const setPlaying = useOrbital((state) => state.setPlaying)
+  const waiting = useOrbital((state) => state.factsWait)
   const days = useClockDays()
   const solar = eclipse.kind === 'solar'
   const { covered } = solar ? solarView(eclipse, days) : lunarView(days)
@@ -36,7 +38,7 @@ export function EclipsePanel({ eclipse }: { eclipse: Eclipse }) {
   }
 
   return (
-    <section className="facts panel" aria-label="Eclipse">
+    <section className={`facts panel ${waiting ? WAITING : ''}`} aria-label="Eclipse">
       <div className="facts-title">
         <div aria-live="polite">
           <h2>{eclipseName(eclipse)}</h2>

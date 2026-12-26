@@ -24,7 +24,9 @@ export function Dialog({ title, onClose, children }: Props) {
       ref={dialog}
       className="panel"
       aria-label={title}
-      onClose={onClose}
+      // While developing, React opens each window twice, and the news that the first was closed comes
+      // after the second has opened.
+      onClose={() => !dialog.current?.open && onClose()}
       // Esc closes only this window. Without this it would also leave the selected body.
       onKeyDown={(event) => event.stopPropagation()}
       // The space around the window counts as the dialog itself.

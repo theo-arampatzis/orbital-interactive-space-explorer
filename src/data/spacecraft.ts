@@ -161,7 +161,7 @@ export const SPACECRAFT: Spacecraft[] = [
       { date: '2023-12-30T08:36', title: 'Flies past the moon Io', at: 'jupiter' },
     ],
     endsAt: 'jupiter',
-    ending: 'JPL’s path for it ends here. Nobody has set a date for the end of the mission.',
+    ending: 'JPL’s path for it ends here.',
     visits: ['earth', 'jupiter'],
     reachAu: 5.6,
     replaySpeed: 100,
@@ -203,7 +203,7 @@ export const SPACECRAFT: Spacecraft[] = [
     sizeM: 6.2,
     look: 'wings',
     timeline: [
-      { date: '2016-09-09T00:00', title: 'Launch', at: 'earth' },
+      { date: '2016-09-08T23:05', title: 'Launch', at: 'earth' },
       { date: '2017-09-22T16:52', title: 'Swings past the Earth', at: 'earth' },
       { date: '2018-12-03T17:00', title: 'Arrives at Bennu', at: 'bennu' },
       { date: '2020-10-20T22:00', title: 'Collects a sample', at: 'bennu' },

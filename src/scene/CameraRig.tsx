@@ -9,7 +9,7 @@ import { shownPosition } from '../lib/scale'
 import { useOrbital } from '../store'
 import { maxDistance, viewOf, type View } from './cameraView'
 import { FRAME_ORDER } from './frameOrder'
-import { ARRIVAL_SECONDS, comeToRest, zoomBetween } from './steering'
+import { ARRIVAL_SECONDS, comeToRest, turnBetween, zoomBetween } from './steering'
 
 const FLIGHT_SECONDS = 1.8
 /** Someone who takes hold of the camera after this part of a flight has arrived all the same. */
@@ -25,6 +25,8 @@ const scratch = {
   fromPoint: new Vector3(),
   toPoint: new Vector3(),
   pivot: new Vector3(),
+  fromLook: new Vector3(),
+  toLook: new Vector3(),
   matrix: new Matrix4(),
   turn: new Quaternion(),
   aside: new Quaternion(),
@@ -128,8 +130,8 @@ export function CameraRig() {
     const id = replay ? null : selectedId
     followed.current.id = id
     shownPosition(id, followed.current.position)
-    // After a trip the facts are still waiting, also for someone who takes hold of the camera early.
-    if (flight.current.progress > ALMOST_THERE || flight.current.closing !== null) useOrbital.getState().setArrived()
+    // The facts open now, also for someone who takes hold of the camera early.
+    useOrbital.getState().endMove(flight.current.progress > ALMOST_THERE || flight.current.closing !== null)
     flight.current = null
   }
 
@@ -220,7 +222,6 @@ export function CameraRig() {
       return
     }
 
-    orbit.target.lerpVectors(fromTarget, toTarget, eased)
     camera.position.lerpVectors(
       fromBody.add(from.position),
       toBody.add(to.position),
@@ -228,6 +229,19 @@ export function CameraRig() {
     )
     // Rise a little mid-flight, so the path goes over the Sun and not through it.
     camera.position.y += Math.sin(Math.PI * eased) * span * 0.3
+    // Turn evenly from the old view to the new one. A point to look at that moves from one body to the
+    // other could pass close by the camera, which would then swing round in an instant.
+    if (progress === 1) orbit.target.copy(toTarget)
+    else {
+      const distance = camera.position.distanceTo(toTarget)
+      turnBetween(
+        scratch.fromLook.copy(from.target).sub(from.position),
+        scratch.toLook.copy(to.target).sub(to.position),
+        eased,
+        orbit.target,
+      )
+      orbit.target.multiplyScalar(distance).add(camera.position)
+    }
     orbit.update()
 
     if (progress === 1) endFlight()
