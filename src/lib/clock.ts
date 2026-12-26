@@ -28,53 +28,63 @@ export const clock = {
 /** A motion that is off its real place goes this part faster or slower until it is there. Too little to notice. */
 const CATCH_UP = 0.2
 
+/** The highest speed there is, in days per second. */
+const TOP_SPEED = 100
+/** Ten times the speed shows as about twice the speed, once a motion can no longer keep up. */
+const SQUEEZE = 1 / 3
+
 /**
- * Time for a turning motion that has a speed limit. A planet that turns too far between two
- * frames seems to flicker or run backwards, like the wheels of a car in a film. So above
- * the limit this time runs behind the real one. Back below it, the motion has the chosen speed at
- * once, and makes up for the difference little by little. A pause stops it where it is. Going to a
- * date puts it in its real place.
+ * Time for a turning motion that could get too fast to see. A planet that turns too far between two
+ * frames seems to flicker or run backwards, like the wheels of a car in a film. So at high speeds
+ * this time runs slower than the real one, but a higher speed always looks faster than a lower one.
+ *
+ * It then falls behind. At a speed that it can keep up with, it makes up for that little by little.
+ * A pause stops it where it is. Going to a date puts it in its real place.
  */
 export class LimitedTime {
   days = clock.days
   constructor(
-    readonly maxDaysPerSecond: number,
-    /** How long one turn takes. Whole turns make no difference, so they are never caught up on. */
+    /** Days per second that it shows at the highest speed. */
+    readonly topDaysPerSecond: number,
+    /** How long one turn takes. */
     readonly turnDays: number,
   ) {
     limitedTimes.push(this)
   }
 
-  /** Follows the clock, which has just moved on from `before`. */
-  advance(before: number, seconds: number, daysPerSecond: number) {
-    if (daysPerSecond > this.maxDaysPerSecond) {
-      this.days += seconds * this.maxDaysPerSecond
-      return
-    }
-    // The short way to the real place, forwards or backwards: at most half a turn.
-    let lag = this.days - before
-    lag -= Math.round(lag / this.turnDays) * this.turnDays
-    const most = seconds * daysPerSecond * CATCH_UP
-    this.days = clock.days + lag - Math.min(most, Math.max(-most, lag))
+  /** The speed it has when the clock runs at `daysPerSecond`. */
+  shownSpeed(daysPerSecond: number): number {
+    return Math.min(daysPerSecond, this.topDaysPerSecond * (daysPerSecond / TOP_SPEED) ** SQUEEZE)
+  }
+
+  /** Follows the clock, which has just moved on by so many seconds. */
+  advance(seconds: number, daysPerSecond: number) {
+    const shown = this.shownSpeed(daysPerSecond)
+    this.days += seconds * shown
+    if (shown < daysPerSecond) return
+    // Whole turns do not show, so it goes the short way to the nearest one: at most half a turn.
+    const lag = this.days - clock.days
+    const missing = Math.round(lag / this.turnDays) * this.turnDays - lag
+    const most = seconds * shown * CATCH_UP
+    this.days += Math.min(most, Math.max(-most, missing))
   }
 }
 const limitedTimes: LimitedTime[] = []
 
 const spinTimes = new Map<number, LimitedTime>()
 
-/** The time that a spin runs on, for one full turn in so many days. All spins have one limit: six hours per second. */
+/** The time that a spin runs on, for one full turn in so many days. At most 0.6 turns of the Earth per second. */
 export function spinTime(turnDays: number): LimitedTime {
   let time = spinTimes.get(turnDays)
-  if (!time) spinTimes.set(turnDays, (time = new LimitedTime(0.25, turnDays)))
+  if (!time) spinTimes.set(turnDays, (time = new LimitedTime(0.6, turnDays)))
   return time
 }
 
 /** Moves the clock on by one frame. A speed of 0 is a pause. */
 export function advanceClock(frameSeconds: number, daysPerSecond: number) {
   const seconds = Math.min(frameSeconds, LONGEST_FRAME_SECONDS)
-  const before = clock.days
   clock.days += seconds * daysPerSecond
-  for (const time of limitedTimes) time.advance(before, seconds, daysPerSecond)
+  for (const time of limitedTimes) time.advance(seconds, daysPerSecond)
 }
 
 /** Goes straight to another time. */

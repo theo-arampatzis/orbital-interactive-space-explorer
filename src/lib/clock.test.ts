@@ -27,36 +27,63 @@ describe('simulated time', () => {
     expect(clock.days).toBeLessThanOrEqual(1)
   })
 
-  it('slows fast spins down, and stops them at once when paused', () => {
-    setClock(0)
-    const spin = spinTime(1)
-    for (let i = 0; i < 37; i++) advanceClock(1 / 60, 100)
-    expect(spin.days).toBeLessThan(clock.days)
-    // Whole turns do not show.
-    const turn = () => ((spin.days % 1) + 1) % 1
-    const stopped = turn()
-    for (let i = 0; i < 10; i++) advanceClock(1 / 60, 0)
-    expect(turn()).toBeCloseTo(stopped, 9)
-    // A date puts them in their real place.
-    setClock(clock.days)
-    expect(spin.days).toBe(clock.days)
-  })
-
-  it('goes to a lower speed at once, and never faster than before', () => {
-    setClock(0)
-    const moon = new LimitedTime(6.4, 16)
-    for (let i = 0; i < 200; i++) advanceClock(1 / 60, 10)
-    const turn = () => ((moon.days % 16) + 16) % 16
-    let last = turn()
-    for (let i = 0; i < 60 * 60; i++) {
-      advanceClock(1 / 60, 1)
-      const step = (turn() - last + 16) % 16
-      expect(step).toBeGreaterThan(0.79 / 60)
-      expect(step).toBeLessThan(1.21 / 60)
-      last = turn()
+  describe('spins and moons', () => {
+    const SPEEDS = [1 / 144, 1 / 24, 1, 10, 100]
+    // Psyche, Jupiter, the Earth and Mercury turn. Io, Titan and the Moon go around.
+    const times = [
+      ...[0.175, 0.41, 1, 58.6].map((days) => spinTime(days)),
+      ...[1.77, 15.95, 27.32].map((days) => new LimitedTime(days / 1.5, days)),
+    ]
+    /** Degrees in one frame. */
+    const step = (time: LimitedTime, speed: number) => {
+      const before = time.days
+      advanceClock(1 / 60, speed)
+      return ((time.days - before) / time.turnDays) * 360
     }
-    // By now it has also made up for the difference.
-    expect(moon.days).toBeCloseTo(clock.days, 9)
+
+    it('turn visibly faster at each higher speed, and never too fast to follow', () => {
+      for (const time of times) {
+        setClock(0)
+        const steps = SPEEDS.map((speed) => step(time, speed))
+        for (let i = 1; i < steps.length; i++) expect(steps[i] / steps[i - 1]).toBeGreaterThan(2)
+        expect(steps[4]).toBeLessThan(25)
+        // At 1 hour per second and slower they have their real speed.
+        expect(steps[1]).toBeCloseTo((360 * SPEEDS[1]) / 60 / time.turnDays, 9)
+      }
+    })
+
+    it('have the new speed at once after every change, also when they were behind', () => {
+      for (const time of times) {
+        for (const from of SPEEDS) {
+          for (const to of [0, ...SPEEDS]) {
+            setClock(0)
+            let before = 0
+            for (let i = 0; i < 200; i++) before = step(time, from)
+            const own = (time.shownSpeed(to) / 60 / time.turnDays) * 360
+            for (let i = 0; i < 20; i++) {
+              const after = step(time, to)
+              expect(after).toBeGreaterThanOrEqual(own * 0.79)
+              expect(after).toBeLessThanOrEqual(own * 1.21)
+              if (to < from) expect(after).toBeLessThan(before)
+              if (to > from) expect(after).toBeGreaterThan(before)
+            }
+          }
+        }
+      }
+    })
+
+    it('get to their real place in the end, and at once when a date is chosen', () => {
+      const moon = times[5]
+      const off = () => Math.abs(Math.sin(((moon.days - clock.days) / moon.turnDays) * Math.PI))
+      setClock(0)
+      for (let i = 0; i < 200; i++) advanceClock(1 / 60, 10)
+      expect(off()).toBeGreaterThan(0.01)
+      for (let i = 0; i < 60 * 60; i++) advanceClock(1 / 60, 1)
+      expect(off()).toBeLessThan(1e-9)
+      for (let i = 0; i < 200; i++) advanceClock(1 / 60, 10)
+      setClock(clock.days)
+      expect(moon.days).toBe(clock.days)
+    })
   })
 
   it('tells listeners about a jump, until they stop listening', () => {

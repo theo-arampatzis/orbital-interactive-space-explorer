@@ -130,16 +130,16 @@ function swingRound({ aroundRaDeg, aroundDecDeg, degPerCentury, fromDay }: Swing
 }
 
 /**
- * The time each moon runs on. Io goes around in under two days, so at 10 days per
- * second it would only flicker. The limit lets the fastest moon of a planet go around once in
- * 2.5 seconds, and slows its other moons by just as much, so they keep their rhythm.
+ * The time each moon runs on. Io goes around in under two days, so at high speeds it would only flicker.
+ * At the highest speed the fastest moon of a planet goes around once in 1.5 seconds. Its other moons are
+ * slowed by just as much, so they keep their rhythm.
  */
 const moonTimes = new Map(
   PLANETS.flatMap((planet) => {
     const moons = moonsOf(planet.id)
-    const limit = Math.min(...moons.map((moon) => moon.orbitalPeriodDays)) * 0.4
+    const top = Math.min(...moons.map((moon) => moon.orbitalPeriodDays)) / 1.5
     return moons.map((moon) => {
-      const time = new LimitedTime(limit, moon.axis ? turnDays(moon.axis) : moon.orbitalPeriodDays)
+      const time = new LimitedTime(top, moon.axis ? turnDays(moon.axis) : moon.orbitalPeriodDays)
       return [moon.id, time] as const
     })
   }),
